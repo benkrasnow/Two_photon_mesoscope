@@ -1,5 +1,5 @@
 /*
-  Two-Photon Macroscope firmware  -  Teensy 3.2  (Arduino IDE 2 + Teensyduino)
+  Two-Photon Mesoscope firmware  -  Teensy 3.2  (Arduino IDE 2 + Teensyduino)
 
   Board settings:  Tools > Board > Teensy 3.2 / 3.1,  USB Type: Serial,
                    CPU Speed: 72 MHz (default; 96 MHz also works - timing is derived from F_CPU)

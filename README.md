@@ -1,6 +1,6 @@
 # Two-Photon Mesoscope
 
-A home-built two-photon laser-scanning "macroscope" for imaging whole small specimens in 3D: cleared and stained fish, frogs and mice, plants. A femtosecond 1064 nm laser is scanned by an XY2-100 galvo head, focused through a scan lens, and the fluorescence is collected by a PMT. A Teensy 3.2 drives the galvos, the Z stage and the laser blanking, and digitises the PMT. Everything is run from a browser page over Web Serial, and the 3D volumes can be explored in a standalone viewer page.
+A home-built two-photon laser-scanning mesoscope for imaging whole small specimens in 3D: cleared and stained fish, frogs and mice, plants. A femtosecond 1064 nm laser is scanned by an XY2-100 galvo head, focused through a scan lens, and the fluorescence is collected by a PMT. A Teensy 3.2 drives the galvos, the Z stage and the laser blanking, and digitises the PMT. Everything is run from a browser page over Web Serial, and the 3D volumes can be explored in a standalone viewer page.
 
 ![Volume viewer showing a cleared fish skeleton](volume_viewer_screenshot.png)
 
@@ -31,8 +31,8 @@ No installation and no microscope are needed. Everything runs locally in your br
 | **Mouse pup ("pinky").** Two-photon image of a cleared mouse pup skeleton stained with alizarin red, showing the skull, ribs, limbs and vertebrae. | **Frog.** Two-photon image of a cleared and stained frog skeleton, showing the skull, spine, pelvis and long bones of the legs. |
 | ![Diaphonized mouse pup in a dish](diaphonized%20mouse%20pinky.jpg) | ![Cleared and stained fish in the sample cuvette](fish%20color%20image.jpg) |
 | **The mouse specimen.** The cleared ("diaphonized") mouse pup under normal light, with the bones stained red. | **The fish specimen.** The cleared and double-stained fish (bone red, cartilage blue) in its sample cuvette. |
-| ![Two-photon emission visible in a dark room](frog%20two%20photon%20emission%20in%20dark%20room.jpg) | ![Early fish two-photon image](fish.png) |
-| **Two-photon emission you can see.** The frog specimen photographed in a dark room during a scan. The fluorescence is excited only near the laser focus, so it appears as bright spots inside the cuvette. | **Fish, single plane.** A raw single-plane two-photon image of the fish. |
+| ![Two-photon emission visible in a dark room](frog%20two%20photon%20emission%20in%20dark%20room.jpg) | ![Frog imaged through an IR-cut filter (left) and with an added 532 nm bandpass filter (right)](IR%20shortpass%20on%20left%20%20%20%20%20%20%20shortpass%20with%20532nm%20filter%20on%20right.jpg) |
+| **Two-photon emission you can see.** The frog specimen photographed in a dark room during a scan. The fluorescence is excited only near the laser focus, so it appears as bright spots inside the cuvette. | **Fluorescence vs. second-harmonic generation.** The frog imaged with an IR-cut filter only (left) and with the IR-cut filter plus a 532 nm bandpass filter (right). The 532 nm bandpass passes only light at half the 1064 nm laser wavelength, so the right image shows second-harmonic generation (SHG). |
 
 ## The instrument
 
@@ -65,7 +65,7 @@ This is a standalone, single-file viewer for saved volumes. It needs no server a
 
   It runs in parallel Web Workers, and the result can be saved as a new volume.
 
-### Acquisition app: [`macroscope.html`](macroscope.html)
+### Acquisition app: [`mesoscope.html`](mesoscope.html)
 
 This controls the instrument over Web Serial. It needs Chrome or Edge and a Teensy running the firmware.
 

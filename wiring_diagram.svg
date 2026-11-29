@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" width="1240" height="900">
 <rect width="1240" height="900" fill="#ffffff"/>
-<text x="20" y="34" font-size="22" text-anchor="start" fill="#111827" font-weight="bold" font-family="Segoe UI,Arial,sans-serif">Two-Photon Macroscope: Teensy 3.2 to galvo wiring (XY2-100 over DB15)</text>
+<text x="20" y="34" font-size="22" text-anchor="start" fill="#111827" font-weight="bold" font-family="Segoe UI,Arial,sans-serif">Two-Photon Mesoscope: Teensy 3.2 to galvo wiring (XY2-100 over DB15)</text>
 <text x="20" y="56" font-size="13" text-anchor="start" fill="#4b5563" font-weight="normal" font-family="Segoe UI,Arial,sans-serif">Top view, USB connector at top. Pin numbers are Teensy pin numbers (the number printed on the board).</text>
 <rect x="170" y="90" width="180" height="430" rx="8" fill="#eef2f7" stroke="#374151" stroke-width="2"/>
 <rect x="234" y="68" width="52" height="30" rx="4" fill="#d1d5db" stroke="#374151" stroke-width="2"/>

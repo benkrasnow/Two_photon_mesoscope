@@ -1,4 +1,4 @@
-# Macroscope serial protocol (v1)
+# Mesoscope serial protocol (v1)
 
 Binary packets over Teensy USB serial (baud rate ignored). All integers little-endian. The host must assert DTR (the web app does); the firmware treats loss of DTR as "host gone": stops the Z stage, stops ADC streaming, blocks the beam.
 
