@@ -42,6 +42,7 @@ No installation and no microscope are needed. Everything runs locally in your br
 
 Optical path: femtosecond laser (1064 nm) → electromechanical shutter → attenuator (a rotating polarizing beam splitter inside a beam dump) → beam expander (10 mm beam) → XY2-100 galvo scanner → scan lens → specimen. Fluorescence is collected by a PMT above the specimen.
 
+- **Laser.** An [Oscillate Photonics Kyma](https://oscillatephotonics.com/kyma) femtosecond 1064 nm laser. This is the laser that made the whole system work.
 - **Detector.** A used (eBay) Hamamatsu R3896-05 photomultiplier tube ([datasheet](https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/etd/R3896_R12896_TPMS1084E.pdf)). The PMT anode feeds a transimpedance amplifier with a gain of 1 kΩ (1 V per mA), whose output goes to the Teensy ADC input.
 
 - **Scan lens.** The system started with a 63 mm f-theta laser-marking lens. A Nikon 50 mm f/2 camera lens works much better. Mount it with the camera-body (rear) end facing the specimen and the front element facing the galvos.
