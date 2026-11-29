@@ -25,6 +25,10 @@ No installation and no microscope are needed. Everything runs locally in your br
 
 ## Sample images
 
+![Cleared fish head, two-photon, imaged through the Nikon 50 mm lens](fish_50mm.png)
+
+**Fish, through the 50 mm camera lens.** Two-photon image of the head of a cleared and stained fish, taken with the reversed Nikon 50 mm f/2 as the scan lens. The jaws and teeth, eye, gill arches, pectoral fin, vertebrae and individual scales are visible.
+
 | | |
 |---|---|
 | ![Cleared mouse pup skeleton, two-photon](mouse_pinky.png) | ![Cleared frog skeleton, two-photon](frog.png) |
@@ -42,7 +46,7 @@ No installation and no microscope are needed. Everything runs locally in your br
 
 Optical path: femtosecond laser (1064 nm) → electromechanical shutter → attenuator (a rotating polarizing beam splitter inside a beam dump) → beam expander (10 mm beam) → XY2-100 galvo scanner → scan lens → specimen. Fluorescence is collected by a PMT above the specimen.
 
-- **Laser.** An [Oscillate Photonics Kyma](https://oscillatephotonics.com/kyma) femtosecond 1064 nm laser. This is the laser that made the whole system work.
+- **Laser.** An [Oscillate Photonics Kyma](https://oscillatephotonics.com/kyma) femtosecond 1064 nm laser.
 - **Detector.** A used (eBay) Hamamatsu R3896-05 photomultiplier tube ([datasheet](https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/etd/R3896_R12896_TPMS1084E.pdf)). The PMT anode feeds a transimpedance amplifier with a gain of 1 kΩ (1 V per mA), whose output goes to the Teensy ADC input.
 
 - **Scan lens.** The system started with a 63 mm f-theta laser-marking lens. A Nikon 50 mm f/2 camera lens works much better. Mount it with the camera-body (rear) end facing the specimen and the front element facing the galvos.
@@ -67,6 +71,10 @@ This is a standalone, single-file viewer for saved volumes. It needs no server a
   - a PSF loaded from file.
 
   It runs in parallel Web Workers, and the result can be saved as a new volume.
+
+### Femtosecond pulse demo: [`femtosecond_pulses.html`](femtosecond_pulses.html)
+
+An interactive, single-file demo that shows visually how femtosecond pulses work: why a short pulse in time needs a broad spectrum. Download it and open it in a browser.
 
 ### Acquisition app: [`mesoscope.html`](mesoscope.html)
 

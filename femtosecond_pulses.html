@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Why Short Pulses Are Broadband — Femtosecond Optics Explainer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Inter","Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:#e8eef7}
+  #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;
+    background:radial-gradient(ellipse at 30% 20%,#13213a 0%,#0a1222 55%,#060a14 100%)}
+  #hdr{position:absolute;left:40px;top:22px;width:1000px}
+  #title{font-size:40px;font-weight:700;letter-spacing:-0.5px;line-height:1.1}
+  #subtitle{font-size:21px;color:#9fb3cf;margin-top:8px;line-height:1.3}
+  #nav{position:absolute;right:36px;top:26px;display:flex;gap:10px;align-items:center}
+  .sbtn{font-family:inherit;font-size:19px;font-weight:600;padding:10px 15px;border-radius:10px;border:1px solid #2c4366;background:#0f1b30;color:#a9bcd8;cursor:pointer;transition:.2s}
+  .sbtn:hover{border-color:#4f7fbf;color:#fff}
+  .sbtn.on{background:linear-gradient(180deg,#2a5ea8,#1b417a);color:#fff;border-color:#5d95e0;box-shadow:0 0 18px #2a6ad055}
+  canvas{position:absolute;display:block}
+  #bench{left:0;top:118px;width:1920px;height:380px}
+  #caption{position:absolute;left:40px;top:504px;width:1840px;height:76px;font-size:21px;line-height:1.35;color:#dbe6f5;
+    border-left:4px solid #e8a33a;padding:4px 0 0 18px;box-sizing:border-box}
+  #caption b{color:#ffc56a}
+  #caption .note{color:#8ea3c2;font-size:17px}
+  .panel{position:absolute;top:592px;height:390px;border:1px solid #22344f;border-radius:14px;background:#08101ecc;box-sizing:border-box}
+  #pT{left:30px;width:760px}
+  #pS{left:806px;width:640px}
+  #pR{left:1462px;width:428px;padding:16px 20px}
+  .ptitle{position:absolute;left:16px;top:10px;font-size:17px;font-weight:600;color:#9fb3cf;z-index:2}
+  .ptitle span{font-weight:400;color:#6f86a8;font-size:15px}
+  #tplot{left:0;top:0;width:760px;height:390px}
+  #splot{left:0;top:0;width:640px;height:390px}
+  #readouts{font-size:18px}
+  #readouts .rt{font-size:17px;font-weight:600;color:#9fb3cf;margin-bottom:8px}
+  .row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #18263b}
+  .row .k{color:#93a6c2}
+  .row .v{font-weight:700;font-variant-numeric:tabular-nums;color:#fff}
+  .row .v.good{color:#7ff0a8}.row .v.bad{color:#ff9a7a}.row .v.hl{color:#ffc56a}
+  .fact{margin-top:10px;font-size:15px;color:#8fb0d8;line-height:1.35}
+  #controls{position:absolute;left:30px;top:992px;width:1860px;height:72px;display:flex;align-items:center;gap:26px;
+    background:#0b1528;border:1px solid #22344f;border-radius:14px;padding:0 22px;box-sizing:border-box}
+  .ctl{display:flex;flex-direction:column;gap:4px;min-width:300px}
+  .ctl label{font-size:15px;color:#9fb3cf}
+  .ctl label b{color:#fff;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:330px;height:6px;border-radius:3px;background:#24395a;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#ffc56a;border:2px solid #fff;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#ffc56a;border:2px solid #fff;cursor:pointer}
+  .btn{font-family:inherit;font-size:16px;font-weight:600;padding:9px 14px;border-radius:9px;border:1px solid #3b5f92;background:#14284a;color:#dbe8ff;cursor:pointer}
+  .btn:hover{background:#1d3866}
+  .btn.on{background:#2a5ea8;border-color:#7fb0f0}
+  .btn.demo{background:#1f4d34;border-color:#4fbf7f;color:#d8ffe8}
+  .chk{font-size:16px;color:#cfe0f7;display:flex;align-items:center;gap:8px}
+  .chk input{width:20px;height:20px}
+  #suChips{position:absolute;left:40px;top:128px;display:none;gap:10px;z-index:3}
+  #suChips button{font-family:inherit;font-size:15px;font-weight:600;padding:6px 14px;border-radius:16px;border:1px solid #2c4366;background:#0f1b30;color:#6f86a8;cursor:pointer}
+  #suChips button:hover{border-color:#7fb0f0;color:#dbe8ff}
+  #suChips button.done{background:#1b3354;color:#9fc0e8}
+  #suChips button.on{background:#2a5ea8;color:#fff;border-color:#7fb0f0}
+  #suChips button.held{box-shadow:0 0 0 2px #ffc56a}
+  #corner{position:absolute;right:36px;top:84px;font-size:14px;color:#5f7698}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hdr"><div id="title"></div><div id="subtitle"></div></div>
+  <div id="nav">
+    <button class="sbtn" data-s="1">Chop a CW laser</button>
+    <button class="sbtn" data-s="2">Through glass</button>
+    <button class="sbtn" data-s="3">fs laser + compensation</button>
+    <button class="sbtn" data-s="4">Mode-locking</button>
+  </div>
+  <canvas id="bench"></canvas>
+  <div id="suChips"></div>
+  <div id="caption"></div>
+  <div class="panel" id="pT"><div class="ptitle" id="tTitle"></div><canvas id="tplot"></canvas></div>
+  <div class="panel" id="pS"><div class="ptitle" id="sTitle"></div><canvas id="splot"></canvas></div>
+  <div class="panel" id="pR"><div id="readouts"></div></div>
+  <div id="controls"></div>
+</div>
+<script>
+"use strict";
+/* =====================================================================
+   PHYSICS ENGINE
+   Envelope convention: E_total(t) = Re{ E(t) e^{-i w0 t} },  spectrum S(Ω), Ω = w - w0
+   E(t) = (1/N) Σ S(Ω) e^{-iΩt};  material adds phase φ(Ω) = [k(w) - k0 - k1 Ω]·L
+   ⇒ group delay τg(Ω) = dφ/dΩ ; positive GDD ⇒ higher frequencies (bluer) arrive later.
+   Glass: Schott N-BK7 Sellmeier.  All pulse shapes computed by FFT (exact to all orders).
+   ===================================================================== */
+const C = 299.792458;            // speed of light, nm/fs
+const N = 16384, DT = 0.5;       // FFT grid: 0.5 fs step, 8.19 ps window
+const DW = 2*Math.PI/(N*DT);     // rad/fs
+const LN2 = Math.LN2;
+
+function fft(re, im, sign){ // X_k = Σ x_n exp(sign·2πi kn/N), in place, radix-2
+  const n = re.length;
+  for (let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit;
+    if(i<j){ let t=re[i];re[i]=re[j];re[j]=t; t=im[i];im[i]=im[j];im[j]=t; } }
+  for (let len=2;len<=n;len<<=1){
+    const ang = sign*2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang), h=len>>1;
+    for (let i=0;i<n;i+=len){ let cr=1,ci=0;
+      for (let j=0;j<h;j++){ const a=i+j,b=a+h;
+        const xr=re[b]*cr-im[b]*ci, xi=re[b]*ci+im[b]*cr;
+        re[b]=re[a]-xr; im[b]=im[a]-xi; re[a]+=xr; im[a]+=xi;
+        const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
+}
+function toSpec(Er, Ei){ const r=Float64Array.from(Er), i=Float64Array.from(Ei);
+  for(let n=1;n<N;n+=2){r[n]=-r[n];i[n]=-i[n];} fft(r,i,+1); for(let k=1;k<N;k+=2){r[k]=-r[k];i[k]=-i[k];} return [r,i]; }
+function toTime(Sr, Si){ const r=Float64Array.from(Sr), i=Float64Array.from(Si);
+  for(let k=1;k<N;k+=2){r[k]=-r[k];i[k]=-i[k];} fft(r,i,-1);
+  for(let n=0;n<N;n++){ const s=(n&1)?-1/N:1/N; r[n]*=s; i[n]*=s; } return [r,i]; }
+
+function nBK7(um){ const l2=um*um;
+  return Math.sqrt(1+1.03961212*l2/(l2-0.00600069867)+0.231792344*l2/(l2-0.0200179144)+1.01046945*l2/(l2-103.560653)); }
+const glassCache = {};
+function glassData(lam0){
+  if (glassCache[lam0]) return glassCache[lam0];
+  const w0 = 2*Math.PI*C/lam0, h = w0*2e-3;
+  const k = w => nBK7(2*Math.PI*C/w/1000)*w/C*1e6;           // rad/mm
+  const k0=k(w0), k1=(k(w0+h)-k(w0-h))/(2*h);
+  const k2=(k(w0+h)-2*k0+k(w0-h))/(h*h);
+  const k3=(k(w0+2*h)-2*k(w0+h)+2*k(w0-h)-k(w0-2*h))/(2*h*h*h);
+  const arr = new Float64Array(N);
+  for (let i=0;i<N;i++){ const W=(i-N/2)*DW, w=w0+W, um=w>0?2*Math.PI*C/w/1000:0;
+    arr[i] = (w>0 && um>0.33 && um<2.4) ? k(w)-k0-k1*W : k2*W*W/2 + k3*W*W*W/6; }
+  return glassCache[lam0] = {arr, k2, k3, ng:k1*C*1e-6, n0:nBK7(lam0/1000)};
+}
+
+// ---------- pulse analysis ----------
+const BM = 240; // bench samples per profile
+function analyze(re, im, ref){
+  const I = new Float64Array(N); let pk=0, ip=0, E=0, E2=0;
+  for (let n=0;n<N;n++){ const v=re[n]*re[n]+im[n]*im[n]; I[n]=v; if(v>pk){pk=v;ip=n;} E+=v; E2+=v*v; }
+  const half=pk/2; let a=ip,b=ip;
+  while(a>0 && I[a]>half) a--; while(b<N-1 && I[b]>half) b++;
+  const ta_h = a + (half-I[a])/(I[a+1]-I[a]||1), tb_h = b-1 + (I[b-1]-half)/(I[b-1]-I[b]||1);
+  const fwhm = (tb_h-ta_h)*DT;
+  let i0=0,i1=N-1; const th=pk*0.01; while(i0<N-1 && I[i0]<th) i0++; while(i1>0 && I[i1]<th) i1--;
+  const ta=(i0-N/2)*DT, tb=(i1-N/2)*DT;
+  const P = {re, im, I, pk, fwhm, ta, tb, span:tb-ta+DT, energy:E*DT, int2:E2*DT, tPk:(ip-N/2)*DT};
+  P.amp = new Float64Array(BM); P.dev = new Float64Array(BM);
+  for (let j=0;j<BM;j++){ const t=ta+(tb-ta)*j/(BM-1); const x=t/DT+N/2; const n=Math.max(1,Math.min(N-2,Math.round(x)));
+    P.amp[j] = Math.sqrt(I[n]/ref.Ipk); P.dev[j] = instDev(re,im,I,n,pk,ref.dwHalf); }
+  return P;
+}
+function instDev(re,im,I,n,pk,dwHalf){
+  if (I[n] < pk*2e-4) return 0;
+  const ar=re[n+1],ai=im[n+1],br=re[n-1],bi=im[n-1];
+  const dpsi = Math.atan2(ai*br-ar*bi, ar*br+ai*bi)/(2*DT);
+  return (-dpsi)/dwHalf;      // (w_inst - w0)/(Δω_FWHM/2): + = bluer
+}
+function applyPhase(Sr,Si,ph,scale){ const r=new Float64Array(N), i=new Float64Array(N);
+  for (let k=0;k<N;k++){ const p=ph[k]*scale, c=Math.cos(p), s=Math.sin(p); r[k]=Sr[k]*c-Si[k]*s; i[k]=Sr[k]*s+Si[k]*c; } return [r,i]; }
+
+// ---------- state ----------
+const S = { scene:1, gate:1e6, shape:'gauss', L2:10, tau3:20, L3:30, pre:0, tod:false, Nm:24, locked:true, mlView:'concept', paused:false, demo:null };
+const AVG_POWER = 1.0, REP = 80e6, EPULSE = AVG_POWER/REP;  // Ti:sapphire example: 1 W, 80 MHz -> 12.5 nJ
+let M = null; let dirty = true;
+const NF = 8;
+
+function buildModel(){
+  const sc=S.scene;
+  if (sc===4){ M={scene:4}; return; }
+  const lam0 = sc===3 ? 800 : 632.8, w0 = 2*Math.PI*C/lam0;
+  const tau = sc===3 ? S.tau3 : S.gate, shape = sc===3 ? 'gauss' : S.shape;
+  const g = glassData(lam0);
+  const L = sc===2 ? S.L2 : sc===3 ? S.L3 : 0;
+  const m = {scene:sc, lam0, w0, tau, shape, L, g, GDDg: g.k2*L, TODg: g.k3*L};
+  if (sc<3 && tau>1500){ // long-gate analytic regime: bandwidth tiny, dispersion negligible
+    m.analytic=true;
+    const tbpk = shape==='gauss'?0.4413:0.8859;
+    m.dnu = tbpk/tau;        // 1/fs = PHz  -> *1000 THz
+    m.dwHalf = Math.PI*m.dnu;
+    m.span = shape==='gauss'? 2.58*tau : tau;
+    const amp=new Float64Array(BM), dev=new Float64Array(BM);
+    for(let j=0;j<BM;j++){ const u=(j/(BM-1)-0.5)*m.span; amp[j]= shape==='gauss'? Math.exp(-2*LN2*u*u/(tau*tau)) : 1; }
+    const P={amp,dev,span:m.span,fwhm:tau,analytic:true};
+    m.A=P; m.C=P; m.glass=[P]; m.pre=[P]; m.B=P;
+    m.tauOut = shape==='gauss' ? tau*Math.sqrt(1+Math.pow(4*LN2*m.GDDg/(tau*tau),2)) : tau;
+    M=m; return;
+  }
+  // gate in time
+  const Er=new Float64Array(N), Ei=new Float64Array(N);
+  for (let n=0;n<N;n++){ const t=(n-N/2)*DT;
+    Er[n] = shape==='gauss' ? Math.exp(-2*LN2*t*t/(tau*tau)) : (Math.abs(t)<=tau/2 ? 1 : 0); }
+  let [Sr,Si]=toSpec(Er,Ei);
+  if (shape!=='gauss'){ for(let k=0;k<N;k++){ const W=(k-N/2)*DW, f=Math.exp(-Math.pow(W/(0.92*w0),16)); Sr[k]*=f; Si[k]*=f; } }
+  // Anti-wraparound mask: the FFT time window is periodic (±4.1 ps). Spectral components that the
+  // dispersive elements would delay by more than ~3 ps (far sinc side-lobes of an abrupt gate) would
+  // wrap around to the wrong end of the pulse. Physically that light ends up far outside the plotted
+  // region, so it is removed here. Negligible for smooth pulses.
+  if (sc>=2){
+    const Lm = sc===2 ? S.L2 : S.L3, gA=g.arr;
+    const ph=k=>{ const W=(k-N/2)*DW; return sc===3 ? 0.5*S.pre*W*W - (S.tod? g.k3*Lm*W*W*W/6 : 0) : 0; };
+    const TL=3000;
+    for(let k=1;k<N-1;k++){
+      const tPre=(ph(k+1)-ph(k-1))/(2*DW), tG=Lm*(gA[k+1]-gA[k-1])/(2*DW);
+      const m=Math.max(Math.abs(tPre),Math.abs(tPre+tG),Math.abs(tG));
+      if(m>TL){ const w=Math.exp(-Math.pow((m-TL)/250,2)); Sr[k]*=w; Si[k]*=w; } }
+  }
+  const P0=new Float64Array(N); let sp=0, kp=0;
+  for(let k=0;k<N;k++){ P0[k]=Sr[k]*Sr[k]+Si[k]*Si[k]; if(P0[k]>sp){sp=P0[k];kp=k;} }
+  let a=kp,b=kp; while(a>0&&P0[a]>sp/2)a--; while(b<N-1&&P0[b]>sp/2)b++;
+  const Wa=(a-N/2+ (sp/2-P0[a])/(P0[a+1]-P0[a]||1))*DW, Wb=(b-1-N/2+(P0[b-1]-sp/2)/(P0[b-1]-P0[b]||1))*DW;
+  m.dnu=(Wb-Wa)/(2*Math.PI); m.dwHalf=(Wb-Wa)/2;
+  m.lamA = 2*Math.PI*C/(w0+Wb); m.lamB = 2*Math.PI*C/(w0+Wa);
+  m.spec=P0; m.specMax=sp;
+  const [Tr,Ti]=toTime(Sr,Si); // band-limited version of the gate (identical for Gaussian)
+  let Ipk=0; for(let n=0;n<N;n++){const v=Tr[n]*Tr[n]+Ti[n]*Ti[n]; if(v>Ipk)Ipk=v;}
+  const ref={Ipk, dwHalf:m.dwHalf}; m.ref=ref;
+  m.A = analyze(Tr,Ti,ref);
+  // compensator phase (scene 3): pure GDD, optionally also -TOD of glass
+  let phPre=null;
+  if (sc===3){ phPre=new Float64Array(N);
+    for(let k=0;k<N;k++){ const W=(k-N/2)*DW; phPre[k]=0.5*S.pre*W*W - (S.tod? m.TODg*W*W*W/6 : 0); } }
+  m.pre=[m.A]; let Sb_r=Sr, Sb_i=Si;
+  if (sc===3){
+    for(let f=1;f<=NF;f++){ const [r,i]=applyPhase(Sr,Si,phPre,f/NF); const [tr,ti]=toTime(r,i); m.pre.push(analyze(tr,ti,ref)); if(f===NF){Sb_r=r;Sb_i=i;} }
+  }
+  m.B = m.pre[m.pre.length-1];
+  m.glass=[m.B];
+  if (sc>=2 && L>0){
+    for(let f=1;f<=NF;f++){ const [r,i]=applyPhase(Sb_r,Sb_i,g.arr,L*f/NF); const [tr,ti]=toTime(r,i); m.glass.push(analyze(tr,ti,ref)); }
+  }
+  m.C = m.glass[m.glass.length-1];
+  // spectral phases for display (rad)
+  m.phG = g.arr; m.phPre = phPre;
+  m.tauOut = m.C.fwhm;
+  M=m;
+}
+
+/* =====================================================================
+   COLORS
+   ===================================================================== */
+function wl2rgb(w){ let r=0,g=0,b=0;
+  if(w>=380&&w<440){r=-(w-440)/60;b=1}else if(w>=440&&w<490){g=(w-440)/50;b=1}else if(w>=490&&w<510){g=1;b=-(w-510)/20}
+  else if(w>=510&&w<580){r=(w-510)/70;g=1}else if(w>=580&&w<645){r=1;g=-(w-645)/65}else if(w>=645&&w<=780){r=1}
+  let f=0; if(w>=380&&w<420)f=0.3+0.7*(w-380)/40; else if(w>=420&&w<701)f=1; else if(w>=701&&w<=780)f=0.3+0.7*(780-w)/80;
+  const G=x=>Math.round(255*Math.pow(x*f,0.8)); return [G(r),G(g),G(b)]; }
+// exaggerated "instantaneous colour": dev = (ω-ω0)/(Δω/2); 0 -> HeNe red-orange
+function devRGB(dev){ dev=Math.max(-1.3,Math.min(1.3,dev)); const w = dev>=0 ? 633-165*dev : 633-60*dev; return wl2rgb(Math.max(450,Math.min(698,w))); }
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/* =====================================================================
+   FORMATTING
+   ===================================================================== */
+function fT(fs){ const a=Math.abs(fs);
+  if(a<1000) return (a<10?fs.toFixed(1):fs.toFixed(0))+' fs'; if(a<1e6) return sig(fs/1e3)+' ps';
+  if(a<1e9) return sig(fs/1e6)+' ns'; return sig(fs/1e9)+' µs'; }
+function sig(x){ const a=Math.abs(x); return a>=100?x.toFixed(0):a>=10?x.toFixed(1):x.toFixed(2); }
+function fNu(thz){ const a=Math.abs(thz);
+  if(a>=1) return sig(thz)+' THz'; if(a>=1e-3) return sig(thz*1e3)+' GHz'; if(a>=1e-6) return sig(thz*1e6)+' MHz';
+  if(a>=1e-9) return sig(thz*1e9)+' kHz'; return sig(thz*1e12)+' Hz'; }
+function fLam(nm){ const a=Math.abs(nm); if(a>=1) return sig(nm)+' nm'; if(a>=1e-3) return sig(nm*1e3)+' pm'; return sig(nm*1e6)+' fm'; }
+function fLen(um){ const a=Math.abs(um); if(a<1000) return sig(um)+' µm'; if(a<1e6) return sig(um/1e3)+' mm'; return sig(um/1e6)+' m'; }
+function fP(w){ if(w>=1e9) return sig(w/1e9)+' GW'; if(w>=1e6) return sig(w/1e6)+' MW'; if(w>=1e3) return sig(w/1e3)+' kW'; return sig(w)+' W'; }
+
+/* =====================================================================
+   DOM / LAYOUT
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const stage=$('stage');
+const cv={bench:$('bench'),tplot:$('tplot'),splot:$('splot')};
+const ctx={}; let K=1;
+function fit(){
+  const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.transform=`translate(${(innerWidth-1920*s)/2}px,${(innerHeight-1080*s)/2}px) scale(${s})`;
+  K=Math.min(2.5,Math.max(1,s*(window.devicePixelRatio||1)));
+  for(const id in cv){ const c=cv[id], w=parseFloat(getComputedStyle(c).width), h=parseFloat(getComputedStyle(c).height);
+    c.width=Math.round(w*K); c.height=Math.round(h*K); ctx[id]=c.getContext('2d'); ctx[id].setTransform(K,0,0,K,0,0); }
+}
+addEventListener('resize',fit);
+
+const SCENES={
+1:{title:'Short pulses are broadband — it’s just Fourier',
+   sub:'Thought experiment: slice a monochromatic HeNe beam with an impossibly fast shutter.',
+   cap:()=>`A steady (CW) laser is one pure sine wave — <b>one frequency</b>. A <i>slice</i> of a sine wave is no longer a pure sine wave, so Fourier’s theorem says it must be a <b>mix of frequencies</b>. Shorter slice ⇒ wider mix: <b>Δν·Δt ≥ 0.44</b> (Gaussian pulses). This is a property of all waves (sound too), not a quirk of lasers.`},
+2:{title:'Glass smears a short pulse: dispersion',
+   sub:'The same chopped pulses now pass through a slab of ordinary BK7 glass.',
+   cap:()=>`In glass, <b>bluer light travels slower</b> than redder light (normal dispersion: group velocity depends on wavelength). The colours of a broadband pulse drift apart: <b>red leads, blue lags</b> — a “chirped”, stretched pulse with lower peak power. <b>The spectrum does not change</b> — only the arrival time of each colour.`},
+3:{title:'Pre-compensation: stretch it backwards first',
+   sub:'A Ti:sapphire femtosecond laser (800 nm) with an adjustable dispersion pre-compensator.',
+   cap:()=>`The pre-compensator applies <b>negative</b> GDD: blue leads, red trails. The glass then adds <b>positive</b> GDD, so the colours arrive <b>back in step at the sample</b>. Same energy, shorter pulse ⇒ higher peak power ⇒ much more two-photon signal (∝ 1/τ). The stretch → amplify → compress version of this trick (chirped-pulse amplification) won the <b>2018 Nobel Prize in Physics</b>.`},
+4:{title:'Mode-locking: where fs pulses come from',
+   sub:'A laser cavity supports many evenly spaced frequencies (modes). What if they lock?',
+   cap:()=>`Random phases: the modes add up to noisy, roughly constant light. <b>Locked phases</b>: they all crest together once per round trip ⇒ a <b>train of short pulses</b>, with the <b>same average power</b> but enormous peak power. More locked modes (more bandwidth) ⇒ shorter pulses — the same Fourier rule as before.`}
+};
+
+function logSlider(id,label,min,max,val,fmt,onset){
+  const toU=v=>1000*Math.log(v/min)/Math.log(max/min), toV=u=>min*Math.pow(max/min,u/1000);
+  return {html:`<div class="ctl"><label>${label}: <b id="${id}v">${fmt(val)}</b></label><input type="range" id="${id}" min="0" max="1000" step="1" value="${toU(val)}"></div>`,
+    bind(){ const el=$(id); el.oninput=()=>{ onset(toV(+el.value)); $(id+'v').textContent=fmt(toV(+el.value)); dirty=true; S.demo=null; }; },
+    sync(v){ $(id).value=toU(v); $(id+'v').textContent=fmt(v); } };
+}
+function linSlider(id,label,min,max,step,val,fmt,onset){
+  return {html:`<div class="ctl"><label>${label}: <b id="${id}v">${fmt(val)}</b></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"></div>`,
+    bind(){ const el=$(id); el.oninput=()=>{ onset(+el.value); $(id+'v').textContent=fmt(+el.value); dirty=true; S.demo=null; }; },
+    sync(v){ $(id).value=v; $(id+'v').textContent=fmt(v); } };
+}
+let CTL={};
+function buildControls(){
+  const sc=S.scene, box=$('controls'); CTL={}; let h='';
+  if(sc===1||sc===2){
+    CTL.gate=logSlider('gate','Shutter open time (pulse duration)',4,1e9,S.gate,fT,v=>S.gate=v); h+=CTL.gate.html;
+    h+=`<div class="ctl" style="min-width:auto"><label>Shutter edge</label><div style="display:flex;gap:6px">
+      <button class="btn ${S.shape==='gauss'?'on':''}" id="shG">Smooth</button><button class="btn ${S.shape==='rect'?'on':''}" id="shR">Abrupt</button></div></div>`;
+  }
+  if(sc===2){ CTL.L2=linSlider('L2','BK7 glass thickness',0,50,0.5,S.L2,v=>v.toFixed(1)+' mm',v=>S.L2=v); h+=CTL.L2.html; }
+  if(sc===3){
+    CTL.tau3=logSlider('tau3','Laser pulse duration',8,200,S.tau3,fT,v=>S.tau3=v); h+=CTL.tau3.html;
+    CTL.L3=linSlider('L3','Glass in path (BK7-equivalent)',0,100,1,S.L3,v=>v.toFixed(0)+' mm',v=>S.L3=v); h+=CTL.L3.html;
+    CTL.pre=linSlider('pre','Pre-compensator GDD',-8000,2000,10,S.pre,v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(0)+' fs²',v=>S.pre=v); h+=CTL.pre.html;
+    h+=`<button class="btn" id="auto">Auto-match</button><label class="chk"><input type="checkbox" id="tod" ${S.tod?'checked':''}>also cancel 3rd order</label>`;
+  }
+  if(sc===4){
+    h+=`<div class="ctl" style="min-width:auto"><label>View</label><div style="display:flex;gap:6px">
+      <button class="btn ${S.mlView==='concept'?'on':''}" id="vC">Adding up modes</button><button class="btn ${S.mlView==='startup'?'on':''}" id="vS">Start-up sequence</button></div></div>`;
+  }
+  if(sc===4 && S.mlView==='startup'){
+    h+=`<button class="btn" id="suR">↺ Restart</button><button class="btn" id="suN" style="background:#4a2f12;border-color:#e8a33a;color:#ffd9a0">✋ Tap the prism (nudge)</button>
+        <label class="chk"><input type="checkbox" id="suA" ${SU.autoNudge?'checked':''}>auto-nudge</label>`;
+  }
+  if(sc===4 && S.mlView==='concept'){
+    CTL.Nm=linSlider('Nm','Number of modes',1,80,1,S.Nm,v=>v.toFixed(0),v=>S.Nm=v); h+=CTL.Nm.html;
+    h+=`<div class="ctl" style="min-width:auto"><label>Mode phases</label><div style="display:flex;gap:6px">
+      <button class="btn ${S.locked?'on':''}" id="lk">Locked</button><button class="btn ${!S.locked?'on':''}" id="rn">Random</button></div></div>`;
+  }
+  h+=`<div style="flex:1"></div><button class="btn demo" id="demoBtn">▶ Demo sweep</button><button class="btn" id="pauseBtn">${S.paused?'▶ Play':'⏸ Pause'}</button>`;
+  box.innerHTML=h;
+  for(const k in CTL) CTL[k].bind();
+  if($('shG')){ $('shG').onclick=()=>{S.shape='gauss';dirty=true;buildControls();}; $('shR').onclick=()=>{S.shape='rect';dirty=true;buildControls();}; }
+  if($('auto')) $('auto').onclick=()=>{ S.demo=null; S.pre=Math.round(-glassData(800).k2*S.L3); CTL.pre.sync(S.pre); dirty=true; };
+  if($('tod')) $('tod').onchange=e=>{ S.tod=e.target.checked; dirty=true; };
+  if($('lk')){ $('lk').onclick=()=>{S.locked=true;buildControls();}; $('rn').onclick=()=>{S.locked=false;randomizePhases();buildControls();}; }
+  if($('vC')){ $('vC').onclick=()=>setMLView('concept'); $('vS').onclick=()=>setMLView('startup'); }
+  if($('suR')){ $('suR').onclick=()=>{suReset();}; $('suN').onclick=()=>suNudge(); $('suA').onchange=e=>{SU.autoNudge=e.target.checked;}; }
+  if(sc===4 && S.mlView==='startup') $('demoBtn').textContent='▶ Play sequence';
+  $('demoBtn').onclick=startDemo; $('pauseBtn').onclick=togglePause;
+}
+function showChips(){ const box=$('suChips'), on=S.scene===4&&S.mlView==='startup';
+  box.style.display=on?'flex':'none';
+  if(on && !box.childElementCount){ box.innerHTML=SU_PH.map((ph,p)=>`<button data-p="${p}" title="Jump to this stage and hold">${p===0?'0 · Pump off':ph.chip}</button>`).join('');
+    box.querySelectorAll('button').forEach(bt=>bt.onclick=()=>suJump(+bt.dataset.p)); }
+  suChips(); }
+function setMLView(v){
+  S.mlView=v; S.demo=null;
+  if(v==='startup'){ suReset(); }
+  else { $('title').textContent=SCENES[4].title; $('subtitle').textContent=SCENES[4].sub; $('caption').innerHTML=SCENES[4].cap(); }
+  buildControls(); showChips();
+}
+function togglePause(){ S.paused=!S.paused; const b=$('pauseBtn'); if(b) b.textContent=S.paused?'▶ Play':'⏸ Pause'; }
+
+function setScene(n){
+  S.scene=n; S.demo=null; packets.length=0; spawnT=0;
+  if(n===2 && S.gate>60){ S.gate=6; }
+  document.querySelectorAll('.sbtn[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));
+  $('title').textContent=SCENES[n].title; $('subtitle').textContent=SCENES[n].sub; $('caption').innerHTML=SCENES[n].cap();
+  buildControls(); dirty=true;
+  if(n===4 && S.mlView==='startup') suReset();
+  showChips();
+}
+document.querySelectorAll('.sbtn[data-s]').forEach(b=>b.onclick=()=>setScene(+b.dataset.s));
+function goNext(){ if(S.scene<4) setScene(S.scene+1); else if(S.mlView==='concept') setMLView('startup'); }
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT' && e.key!==' ') return;
+  if(e.key>='1'&&e.key<='4') setScene(+e.key);
+  else if(e.key==='n'||e.key==='N') goNext();
+  else if(e.key===' '){ e.preventDefault(); togglePause(); }
+  else if(e.key==='d'||e.key==='D') startDemo();
+});
+
+// ---------- demo sweeps ----------
+function startDemo(){
+  const sc=S.scene, now=performance.now();
+  if(sc===1) S.demo={key:'gate',from:1e9,to:4,dur:14000,log:true,t0:now};
+  if(sc===2){ S.gate=6; CTL.gate.sync(6); S.demo={key:'L2',from:0,to:30,dur:10000,t0:now}; }
+  if(sc===3){ S.L3=40; CTL.L3.sync(40); S.pre=0; S.demo={key:'pre',from:0,to:Math.round(-glassData(800).k2*40),dur:9000,t0:now}; }
+  if(sc===4 && S.mlView==='startup'){ suReset(); return; }
+  if(sc===4){ S.locked=true; buildControls(); S.demo={key:'Nm',from:1,to:60,dur:10000,t0:now,int:true}; }
+  dirty=true;
+}
+function stepDemo(now){
+  const d=S.demo; if(!d) return;
+  let u=Math.min(1,(now-d.t0)/d.dur); u=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  let v=d.log? d.from*Math.pow(d.to/d.from,u) : d.from+(d.to-d.from)*u; if(d.int) v=Math.round(v);
+  if(S[d.key]!==v){ S[d.key]=v; CTL[d.key]&&CTL[d.key].sync(v); dirty=true; }
+  if(u>=1) S.demo=null;
+}
+
+/* =====================================================================
+   BENCH ANIMATION
+   ===================================================================== */
+const BY=190;                 // beam height in bench canvas
+const V=300, AMP=26;          // packet speed px/s, packet field amplitude px
+const packets=[]; let spawnT=0, wheelAng=0, lastOpen=false, simT=0;
+const GL={x0:1000,x1:1220};
+function glassX(){
+  if(S.scene!==2 && S.scene!==3) return {x0:1110,x1:1110,w:0};
+  const L = S.scene===2?S.L2:S.L3, max=S.scene===2?50:100;
+  if(L<=0 || !M || !M.glass) return {x0:1110,x1:1110,w:0};
+  const need = Math.max(widthMap(M.glass[0].span), widthMap(M.C.span)) + 50;
+  const w = Math.min(450, Math.max(150+260*L/max, need));
+  return {x0:1110-w/2,x1:1110+w/2,w};
+}
+const PB={x0:395,x1:870};   // pre-compensator interaction region (inside the dashed box)
+function widthMap(spanFs){ return Math.max(26,Math.min(330,26+80*Math.log10(Math.max(1,spanFs)/5))); }
+function visAmp(a){ return Math.sqrt(Math.max(0,a)); }   // compress heights so stretched pulses stay visible
+
+function stageAt(xc){
+  const m=M, sc=S.scene, A=m.A;
+  const segs=[];
+  if(sc===3 && m.pre.length>1) segs.push({x0:PB.x0,x1:PB.x1,fr:m.pre});
+  const g=glassX();
+  if(sc>=2 && g.w>0 && m.glass.length>1) segs.push({x0:g.x0,x1:g.x1,fr:m.glass});
+  let P=A, w=widthMap(A.span);
+  for(const sg of segs){
+    const n=sg.fr.length, Pi=sg.fr[0], Po=sg.fr[n-1], wi=widthMap(Pi.span), wo=widthMap(Po.span);
+    const a=sg.x0+wi/2; let b=sg.x1-wo/2; if(b<=a) b=a+1;
+    if(xc<=a) return {P:Pi,w:wi};
+    if(xc<b){ const f=(xc-a)/(b-a); return {P:sg.fr[Math.round(f*(n-1))], w:wi+(wo-wi)*f}; }
+    P=Po; w=wo;
+  }
+  return {P,w};
+}
+
+function drawPacket(c, xc, P, w){
+  const xl=xc+w/2, n=P.amp.length;
+  let ph=0, px=xl, py=BY;
+  const step=1.25;
+  for(let x=xl;x>=xl-w;x-=step){
+    const u=(xl-x)/w, j=Math.min(n-1,Math.round(u*(n-1)));
+    const a=AMP*visAmp(P.amp[j]), dv=P.dev[j], col=devRGB(dv);
+    c.fillStyle=rgba(col,0.10); c.fillRect(x-step,BY-a*1.25,step+0.3,2.5*a);
+    ph+=step*2*Math.PI/(17*(1-0.3*Math.max(-1.2,Math.min(1.2,dv))));
+    const y=BY-a*Math.sin(ph);
+    c.strokeStyle=rgba(col,0.95); c.beginPath(); c.moveTo(px,py); c.lineTo(x,y); c.stroke();
+    px=x; py=y;
+  }
+  return w;
+}
+
+function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function label(c,txt,x,y,opt={}){ c.font=`${opt.w||600} ${opt.s||17}px Inter,Segoe UI,system-ui,sans-serif`; c.fillStyle=opt.c||'#b9cbe6'; c.textAlign=opt.a||'center'; c.fillText(txt,x,y); }
+
+function drawHeNe(c){
+  const g=c.createLinearGradient(0,BY-48,0,BY+48); g.addColorStop(0,'#3a4a62'); g.addColorStop(0.5,'#1c2738'); g.addColorStop(1,'#111823');
+  roundRect(c,40,BY-48,300,96,14); c.fillStyle=g; c.fill(); c.strokeStyle='#5a7396'; c.lineWidth=1.5; c.stroke();
+  const tg=c.createLinearGradient(0,BY-10,0,BY+10); tg.addColorStop(0,'rgba(255,90,60,0.15)'); tg.addColorStop(0.5,'rgba(255,90,60,0.75)'); tg.addColorStop(1,'rgba(255,90,60,0.15)');
+  c.fillStyle=tg; c.fillRect(70,BY-8,250,16);
+  label(c,'HeNe laser',190,BY-62,{s:19,c:'#fff'}); label(c,'632.8 nm · continuous wave',190,BY+74,{s:15,w:400});
+}
+function drawCW(c,x0,x1){
+  const col=devRGB(0); c.lineWidth=3;
+  c.fillStyle=rgba(col,0.10); c.fillRect(x0,BY-AMP*1.25,x1-x0,AMP*2.5);
+  c.strokeStyle=rgba(col,0.95); c.beginPath();
+  for(let x=x0;x<=x1;x+=1.5){ const y=BY-AMP*Math.sin((x-V*simT)*2*Math.PI/17); x===x0?c.moveTo(x,y):c.lineTo(x,y);} c.stroke();
+}
+const CH={x:560,r:104,rb:84,slots:8};
+function chopperOpen(){ // is a slot at the beam point (angle -90°)?
+  const a=((-Math.PI/2 - wheelAng)%(2*Math.PI)+4*Math.PI)%(2*Math.PI);
+  return Math.floor(a/(Math.PI/CH.slots))%2===0;
+}
+function drawChopper(c){
+  const cx=CH.x, cy=BY+CH.rb, R=CH.r, sx=0.32;
+  c.save(); c.translate(cx,cy); c.scale(sx,1);
+  const g=c.createRadialGradient(0,0,10,0,0,R); g.addColorStop(0,'#8796ad'); g.addColorStop(1,'#4a5568');
+  c.fillStyle=g; c.beginPath(); c.arc(0,0,R,0,2*Math.PI); c.fill();
+  c.fillStyle='#0b1426';
+  for(let s=0;s<CH.slots;s++){ const a0=wheelAng+s*2*Math.PI/CH.slots, a1=a0+Math.PI/CH.slots;
+    c.beginPath(); c.arc(0,0,R+1,a0,a1); c.arc(0,0,R*0.62,a1,a0,true); c.closePath(); c.fill(); }
+  c.fillStyle='#2b3446'; c.beginPath(); c.arc(0,0,18,0,2*Math.PI); c.fill();
+  c.restore();
+  c.fillStyle='#2b3446'; c.fillRect(cx-6,cy,12,BY+180-cy);
+  label(c,'rotating shutter',cx,BY-44,{s:16,w:500});
+}
+function drawGlass(c,txt){
+  const g=glassX(); if(g.w===0){ label(c,'(no glass)',1110,BY+120,{s:15,w:400,c:'#6f86a8'}); return; }
+  const gr=c.createLinearGradient(g.x0,0,g.x1,0); gr.addColorStop(0,'rgba(120,200,255,0.20)'); gr.addColorStop(0.5,'rgba(160,220,255,0.10)'); gr.addColorStop(1,'rgba(120,200,255,0.22)');
+  c.fillStyle=gr; c.fillRect(g.x0,BY-95,g.w,190); c.strokeStyle='rgba(170,220,255,0.65)'; c.lineWidth=1.5; c.strokeRect(g.x0,BY-95,g.w,190);
+  c.strokeStyle='rgba(255,255,255,0.35)'; c.beginPath(); c.moveTo(g.x0+8,BY-85); c.lineTo(g.x0+8,BY+60); c.stroke();
+  label(c,txt,1110,BY-108,{s:17,c:'#cfe8ff'});
+  label(c,`GDD = +${Math.round(M.GDDg)} fs²`,1110,BY+120,{s:15,w:500,c:'#9fd4ff'});
+}
+function specNorm(lam){ // normalized spectral intensity at wavelength lam (nm)
+  const m=M; if(!m||m.scene===4) return 0;
+  if(m.analytic){ const nu=C/lam, nu0=C/m.lam0, d=(nu-nu0)/m.dnu; // PHz units
+    if(m.shape==='gauss') return Math.exp(-4*LN2*d*d); const x=Math.PI*0.8859*d; return Math.abs(x)<1e-9?1:Math.pow(Math.sin(x)/x,2); }
+  const W=2*Math.PI*C/lam-m.w0, x=W/DW+N/2, i=Math.floor(x); if(i<0||i>=N-1) return 0;
+  return (m.spec[i]+(m.spec[i+1]-m.spec[i])*(x-i))/m.specMax;
+}
+function drawSpectrometer(c){
+  const gx=1650, sx=1840, y0=20, y1=360, l0=450, l1=850;
+  // grating
+  c.save(); c.translate(gx,BY); c.rotate(-0.35); c.fillStyle='#44506a'; c.fillRect(-6,-46,12,92);
+  c.strokeStyle='#9fb3cf'; c.lineWidth=1; for(let k=-42;k<=42;k+=5){ c.beginPath(); c.moveTo(-6,k); c.lineTo(6,k+2); c.stroke(); } c.restore();
+  // fan + screen
+  c.globalCompositeOperation='lighter';
+  const narrow = M.analytic || (M.lamB-M.lamA)<1.2;
+  for(let i=0;i<=340;i++){ const lam=l0+(l1-l0)*i/340, y=y0+(y1-y0)*(lam-l0)/(l1-l0);
+    let s=specNorm(lam); if(narrow) s=Math.max(s, Math.exp(-Math.pow((lam-632.8)/1.0,2)));
+    if(s<0.004) continue; const col=wl2rgb(lam);
+    c.strokeStyle=rgba(col,0.35*s); c.lineWidth=1.2; c.beginPath(); c.moveTo(gx+6,BY); c.lineTo(sx,y); c.stroke();
+    c.fillStyle=rgba(col,Math.min(1,1.1*s)); c.fillRect(sx,y-1,22,2.2); }
+  c.globalCompositeOperation='source-over';
+  c.strokeStyle='#3f5577'; c.lineWidth=1.5; c.strokeRect(sx-1,y0,24,y1-y0);
+  label(c,'450 nm',sx+12,y0-6,{s:13,w:400}); label(c,'850 nm',sx+12,y1+18,{s:13,w:400});
+  label(c,'spectrometer',gx-10,BY-82,{s:16,w:500});
+}
+function drawFsLaser(c){
+  const g=c.createLinearGradient(0,BY-55,0,BY+55); g.addColorStop(0,'#2f3d58'); g.addColorStop(1,'#121a2a');
+  roundRect(c,30,BY-55,330,110,14); c.fillStyle=g; c.fill(); c.strokeStyle='#6a86b8'; c.lineWidth=1.5; c.stroke();
+  // mini cavity with bouncing pulse
+  c.fillStyle='#9fb3cf'; c.fillRect(58,BY-22,5,44); c.fillRect(330,BY-22,5,44);
+  c.fillStyle='rgba(255,120,170,0.45)'; c.beginPath(); c.moveTo(165,BY-14); c.lineTo(225,BY-14); c.lineTo(215,BY+14); c.lineTo(155,BY+14); c.closePath(); c.fill();
+  const ph=(simT*1.8)%2, xp=ph<1? 64+266*ph : 64+266*(2-ph);
+  const gg=c.createRadialGradient(xp,BY,0,xp,BY,16); gg.addColorStop(0,'rgba(255,150,120,0.95)'); gg.addColorStop(1,'rgba(255,150,120,0)');
+  c.fillStyle=gg; c.fillRect(xp-16,BY-16,32,32);
+  label(c,'Ti:sapphire femtosecond laser',195,BY-70,{s:19,c:'#fff'}); label(c,'800 nm · 80 MHz · 1 W avg',195,BY+80,{s:15,w:400});
+}
+// Four-prism compressor. Colour order is fixed by the glass (blue always bent more).
+// Net GDD = geometric part (negative, grows with the prism gap) + glass part (positive, grows with
+// how far prisms 2 & 3 are slid into the beam). The slider value is split into these two settings.
+function compSettings(pre){
+  const K_GAP=60, M0=1600, K_INS=100;            // fs² per px of gap, base glass, fs² per px of insertion
+  let gap, ins;
+  if(pre<=-2000){ gap=(M0-pre)/K_GAP; ins=0; } else { gap=60; ins=(pre+2000)/K_INS; }
+  return {gap, ins, geo:-K_GAP*gap, glass:M0+K_INS*ins};
+}
+function drawPrisms(c){
+  const cs=compSettings(S.pre), g=cs.gap, ins=cs.ins;
+  const x1=420, x2=x1+g, x3=x2+80, x4=x3+g, hw=30, H=96;
+  const drop=d=>g*(0.32+0.09*d);                  // d=+1 blue (bent most), d=-1 red
+  const yA2=BY+drop(1)+16+ins;                    // apex of the inverted prisms 2 & 3
+  roundRect(c,385,BY-100,495,222,12); c.strokeStyle='#36507a'; c.lineWidth=1.2; c.setLineDash([6,5]); c.stroke(); c.setLineDash([]);
+  // prisms
+  const triUp=x=>{ c.beginPath(); c.moveTo(x,BY-34); c.lineTo(x+hw,BY+46); c.lineTo(x-hw,BY+46); c.closePath(); };
+  const triDn=x=>{ c.beginPath(); c.moveTo(x,yA2); c.lineTo(x+hw,yA2-H); c.lineTo(x-hw,yA2-H); c.closePath(); };
+  for(const f of [()=>triUp(x1),()=>triDn(x2),()=>triDn(x3),()=>triUp(x4)]){ f(); c.fillStyle='rgba(150,210,255,0.14)'; c.fill(); c.strokeStyle='rgba(170,220,255,0.7)'; c.lineWidth=1.5; c.stroke(); }
+  // rays: fixed colour order; highlight the length of glass each colour crosses in prisms 2 & 3
+  c.globalCompositeOperation='lighter';
+  for(let i=0;i<=12;i++){ const d=-1+i/6, col=devRGB(d), y=BY+drop(d);
+    c.strokeStyle=rgba(col,0.5); c.lineWidth=1.4; c.beginPath(); c.moveTo(x1,BY); c.lineTo(x2,y); c.lineTo(x3,y); c.lineTo(x4,BY); c.stroke();
+    const half=hw*Math.max(0,(yA2-y))/H;          // half-chord of glass at this height
+    c.strokeStyle=rgba(col,0.95); c.lineWidth=2.6;
+    for(const xc of [x2,x3]){ c.beginPath(); c.moveTo(xc-half,y); c.lineTo(xc+half,y); c.stroke(); } }
+  c.globalCompositeOperation='source-over';
+  // annotations: gap and insertion
+  c.strokeStyle='#6f86a8'; c.lineWidth=1; c.beginPath(); c.moveTo(x1,BY-52); c.lineTo(x2,BY-52); c.moveTo(x3,BY-52); c.lineTo(x4,BY-52);
+  for(const x of [x1,x2,x3,x4]){ c.moveTo(x,BY-57); c.lineTo(x,BY-47); } c.stroke();
+  label(c,'gap',(x1+x2)/2,BY-58,{s:13,w:500,c:'#9fb3cf'}); label(c,'gap',(x3+x4)/2,BY-58,{s:13,w:500,c:'#9fb3cf'});
+  label(c,ins>0.2?`prisms 2 & 3 inserted ${Math.round(ins/40*100)}% ↓`:'',(x2+x3)/2,BY-76,{s:13,w:500,c:'#9fb3cf'});
+  label(c,'pre-compensator (4 prisms)',632,BY-110,{s:17,c:'#cfe8ff'});
+  const v=S.pre, f=x=>(x>0?'+':x<0?'−':'')+Math.abs(Math.round(x)).toLocaleString();
+  label(c,`net GDD ${f(v)} fs²  =  gap ${f(cs.geo)}  +  glass ${f(cs.glass)}`,632,BY+142,{s:15,w:500,c:'#9fd4ff'});
+  label(c, v<-5?'red crosses more glass → exits last':v>5?'glass outweighs gap → blue exits last':'no chirp',632,BY+162,{s:14,w:400,c:'#8ea3c2'});
+}
+function drawTarget(c){
+  const x=1760, rel = M.C && M.A.int2 ? M.C.int2/M.A.int2 : 0;
+  const r=26+70*Math.sqrt(rel);
+  const g=c.createRadialGradient(x,BY,0,x,BY,r); g.addColorStop(0,`rgba(120,255,140,${0.25+0.75*rel})`); g.addColorStop(1,'rgba(120,255,140,0)');
+  c.fillStyle=g; c.beginPath(); c.arc(x,BY,r,0,2*Math.PI); c.fill();
+  c.strokeStyle='#4d6a8f'; c.lineWidth=1.5; c.strokeRect(x-60,BY-80,120,160);
+  label(c,'sample',x,BY-94,{s:18,c:'#fff'});
+  label(c,`two-photon signal ${(100*rel).toFixed(0)}%`,x,BY+108,{s:16,w:600,c:'#8ff0a8'});
+}
+
+// ---------- mode-locking model ----------
+let phases=[]; const MAXM=80;
+function randomizePhases(){ phases=[]; for(let i=0;i<MAXM;i++) phases.push(Math.random()*2*Math.PI); }
+randomizePhases();
+const SG=2048; let Igrid=new Float64Array(SG), mlStats={};
+function modeAmps(n){ const a=[], mc=(n-1)/2; for(let m=0;m<n;m++) a.push(n===1?1:Math.exp(-Math.pow((m-mc)/(0.45*n),2))); return a; }
+function buildML(){
+  const n=S.Nm, a=modeAmps(n); let sa=0,sa2=0; for(const x of a){sa+=x;sa2+=x*x;}
+  let mx=0, mean=0;
+  for(let j=0;j<SG;j++){ const s=j/SG; let re=0,im=0;
+    for(let m=0;m<n;m++){ const p=2*Math.PI*(m-(n-1)/2)*s + (S.locked?0:phases[m]); re+=a[m]*Math.cos(p); im+=a[m]*Math.sin(p); }
+    const v=(re*re+im*im)/(sa*sa); Igrid[j]=v; if(v>mx)mx=v; mean+=v/SG; }
+  // pulse fwhm (fraction of round trip) from locked peak
+  let fw=1; if(S.locked && n>1){ let c=0; for(let j=0;j<SG;j++) if(Igrid[j]>mx/2) c++; fw=c/SG; }
+  mlStats={n,a,sa,sa2,mx,mean,fw};
+}
+
+/* ---------- mode-locking START-UP simulation ----------
+   Round-trip "master equation" model on 512 time slots per round trip:
+   saturable gain (responds to average power, as in Ti:sapphire with its 3.2 µs upper-state lifetime),
+   linear loss, fast intensity-dependent loss standing in for the Kerr lens + aperture
+   (q = q0 / (1 + (I/Is)^2): intense light loses less), a gain-bandwidth filter, and spontaneous-emission noise.
+   With these parameters CW lasing is stable on its own; a nudge above threshold tips it into mode-locking.
+   Rates are exaggerated (tens of % per round trip) so the build-up fits in seconds of video. */
+const SU_N=512, SU_P={g0:0.5,l0:0.05,q0:0.3,Is:30,kf:60,noise:2e-3,tapI:3,sig:900}, SU_IREF=110;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function makeSim(seed){
+  const P=SU_P, N=SU_N, re=new Float64Array(N), im=new Float64Array(N), filt=new Float64Array(N);
+  for(let k=0;k<N;k++){const kk=k<N/2?k:k-N; filt[k]=Math.exp(-Math.pow(kk/P.kf,2));}
+  const s={re,im,n:0,pump:0,rs:seed|0};
+  const rnd=()=>{ s.rs=s.rs+0x6D2B79F5|0; let t=Math.imul(s.rs^s.rs>>>15,1|s.rs); t=t+Math.imul(t^t>>>7,61|t)^t; return((t^t>>>14)>>>0)/4294967296; };
+  const gn=()=>{const u=rnd()||1e-12,v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
+  for(let j=0;j<N;j++){re[j]=1e-4*gn();im[j]=1e-4*gn();}
+  s.save=()=>({re:Float64Array.from(re),im:Float64Array.from(im),n:s.n,rs:s.rs});
+  s.load=sn=>{ re.set(sn.re); im.set(sn.im); s.n=sn.n; s.rs=sn.rs; };
+  s.step=function(){
+    let E=0; for(let j=0;j<N;j++) E+=re[j]*re[j]+im[j]*im[j]; E/=N;
+    const g=s.pump*P.g0/(1+E);
+    for(let j=0;j<N;j++){const I=re[j]*re[j]+im[j]*im[j], q=P.q0/(1+(I/P.Is)*(I/P.Is)), f=Math.exp(0.5*(g-P.l0-q)); re[j]*=f; im[j]*=f;}
+    fft(re,im,-1); for(let k=0;k<N;k++){re[k]*=filt[k];im[k]*=filt[k];} fft(re,im,1);
+    for(let j=0;j<N;j++){re[j]=re[j]/N+P.noise*gn(); im[j]=im[j]/N+P.noise*gn();}
+    s.n++;
+  };
+  s.tap=function(){ // brief disturbance: boosts the brightest existing fluctuation into a broad bump
+    let mx=0,i0=0; for(let j=0;j<N;j++){const I=re[j]*re[j]+im[j]*im[j]; if(I>mx){mx=I;i0=j;}}
+    const amp=Math.sqrt(P.tapI*P.Is), ph=Math.atan2(im[i0],re[i0]);
+    for(let d=-90;d<=90;d++){const j=(i0+d+N)%N, w=Math.exp(-(d*d)/(2*P.sig)); re[j]+=amp*w*Math.cos(ph); im[j]+=amp*w*Math.sin(ph);}
+  };
+  s.stats=function(){let mx=0,E=0;for(let j=0;j<N;j++){const I=re[j]*re[j]+im[j]*im[j];E+=I;if(I>mx)mx=I;}E/=N;let c=0;for(let j=0;j<N;j++){if(re[j]*re[j]+im[j]*im[j]>mx/2)c++;}return {pk:E>0?mx/E:0,E,mx,fw:c};};
+  return s;
+}
+const SU={sim:null,phase:0,t:0,acc:0,nTap:-1,shake:0,autoNudge:true,hold:null,wait:0,tapped:false,ghost:null,snaps:null};
+const SU_PH=[
+ {chip:'',name:'Pump off',rate:0,
+  cap:`<b>Pump off.</b> The gain medium is a Ti:sapphire crystal. It is energised (“pumped”) by a <b>continuous</b> green laser, so a femtosecond laser actually begins with continuous light.`},
+ {chip:'1 · Pump on',name:'Pump on: gain builds, lasing starts',rate:500,
+  cap:`<b>Pump on.</b> Ti³⁺ ions absorb the green light and fluoresce across a very broad band (≈650–1100 nm). Light bouncing between the mirrors is amplified on every pass, and once gain exceeds loss the laser starts <b>lasing</b>. That huge fluorescence bandwidth is what later allows ~10 fs pulses.`},
+ {chip:'2 · CW lasing',name:'Continuous-wave lasing (no pulses)',rate:40,
+  cap:`<b>Continuous-wave lasing.</b> Dim light is spread around the whole cavity with only gentle ripples: a handful of modes with unrelated phases. The Kerr lens favours intense light, but at these low intensities its effect is tiny. Kerr-lens mode-locked lasers usually <b>don’t start pulsing on their own</b>.`},
+ {chip:'3 · Nudge',name:'The nudge',rate:12,
+  cap:`<b>The nudge.</b> The prism is tapped (watch it shake). The disturbance makes one stretch of the dim circulating light momentarily much brighter: a broad <b>bump</b>. Historically this was literally a tap on a prism or end mirror. Commercial lasers use a motorised “starter”, or a saturable-absorber mirror (SESAM) that makes them self-starting.`},
+ {chip:'4 · Kerr lens wins',name:'Kerr lens: the brightest light wins',rate:12,
+  cap:`<b>Survival of the brightest.</b> In the crystal the refractive index rises with intensity (n = n₀ + n₂·I), so the bright bump <b>focuses itself</b> (the Kerr lens). It then fits through the aperture and the pumped spot better, losing less on every round trip. It takes the gain, the dim continuous light starves, and the bump sharpens into a pulse.`},
+ {chip:'5 · Mode-locked',name:'Mode-locked: one pulse circulates',rate:40,
+  cap:`<b>Mode-locked.</b> A single pulse circulates, and a fraction of it leaves through the output coupler on every round trip: a pulse train at 80 MHz. Its width settles where the gain bandwidth (and in real lasers, dispersion control by prisms or chirped mirrors) balances the Kerr-lens sharpening.`}
+];
+function suChips(){ const box=$('suChips'); if(!box) return;
+  box.querySelectorAll('button').forEach(bt=>{ const p=+bt.dataset.p;
+    bt.classList.toggle('on',SU.phase===p); bt.classList.toggle('done',SU.phase>p); bt.classList.toggle('held',SU.hold===p); }); }
+function suSetPhase(p){ SU.phase=p; SU.t=0; SU.wait=0;
+  if(S.scene===4 && S.mlView==='startup'){ $('title').textContent='How mode-locking gets started';
+    $('subtitle').textContent='Simulated start-up of a Kerr-lens mode-locked Ti:sapphire laser.';
+    $('caption').innerHTML=SU_PH[p].cap; }
+  suChips(); }
+function gridOf(re,im){ const g=new Float64Array(SG); for(let j=0;j<SG;j++){ const i=Math.floor(j*SU_N/SG); g[j]=(re[i]*re[i]+im[i]*im[i])/SU_IREF; } return g; }
+function suSnaps(){ // deterministic checkpoints, one per stage (seed 7)
+  if(SU.snaps) return SU.snaps;
+  const s=makeSim(7), sn={}; sn[1]=s.save();
+  while(s.n<3000){ s.pump=Math.min(1,s.n/1500); s.step(); } sn[2]=s.save();
+  sn.ghost=gridOf(s.re,s.im); s.tap(); sn.tap=s.save();
+  s.pump=1; while(s.n<sn.tap.n+95) s.step(); sn[5]=s.save();
+  return SU.snaps=sn;
+}
+function suReset(){ SU.hold=null; SU.sim=makeSim(7); SU.acc=0; SU.nTap=-1; SU.shake=0; SU.tapped=false; SU.ghost=null; suSetPhase(0); }
+function suJump(p){ // jump to a stage and hold there (the stage loops if it is a transition)
+  const sn=suSnaps(); if(!SU.sim) SU.sim=makeSim(7);
+  SU.hold=p; SU.acc=0; SU.shake=0; SU.ghost=null; SU.tapped=false; SU.nTap=-1;
+  if(p<=1) SU.sim.load(sn[1]); else if(p<=3) SU.sim.load(sn[2]);
+  else if(p===4){ SU.sim.load(sn.tap); SU.nTap=sn.tap.n; SU.tapped=true; SU.ghost=sn.ghost; }
+  else SU.sim.load(sn[5]);
+  suSetPhase(p); if(p===3) SU.shake=1.8;
+}
+function suNudge(){ // start the nudge stage (tap happens 1.5 s in, after the prism starts shaking)
+  if(!SU.sim || SU.phase<1 || SU.phase>2) return; if(SU.phase===1 && SU.sim.n<3000) return;
+  if(SU.hold!==null) SU.hold=null;
+  SU.tapped=false; SU.ghost=null; SU.shake=1.8; suSetPhase(3);
+}
+function suRate(){ const p=SU.phase, t=SU.t;
+  if(SU.wait>0) return 0;
+  if(p===0) return 0; if(p===1) return 300; if(p===2) return 30;
+  if(p===3) return t<1.5?20 : t<5?0 : 2;               // shake… tap… freeze 3.5 s… creep
+  if(p===4) return (SU.sim.n-SU.nTap)<40 ? 5 : 14;     // slow-motion sharpening
+  return 30; }
+function suStep(dt){
+  if(!SU.sim) suReset();
+  const s=SU.sim, H=SU.hold; SU.t+=dt; if(SU.shake>0) SU.shake=Math.max(0,SU.shake-dt);
+  const endWait=(next)=>{ SU.wait+=dt; if(SU.wait>2.2) next(); };
+  if(SU.phase===0 && H===null && SU.t>3) suSetPhase(1);
+  if(SU.phase===1 && s.n>=3000){ if(H===1) endWait(()=>suJump(1)); else if(H===null) suSetPhase(2); }
+  if(SU.phase===2 && H===null && SU.t>7 && SU.autoNudge) suNudge();
+  if(SU.phase===3){
+    if(!SU.tapped && SU.t>=1.5){ SU.ghost=gridOf(s.re,s.im); s.tap(); SU.nTap=s.n; SU.tapped=true; }
+    if(SU.t>6.5){ if(H===3) endWait(()=>suJump(3)); else if(H===null) suSetPhase(4); } }
+  if(SU.phase===4 && s.n-SU.nTap>=95){ if(H===4) endWait(()=>suJump(4)); else if(H===null) suSetPhase(5); }
+  SU.acc+=suRate()*dt; let k=Math.min(40,Math.floor(SU.acc)); SU.acc-=Math.floor(SU.acc);
+  for(let i=0;i<k;i++){ s.pump=Math.min(1,s.n/1500); s.step(); }
+}
+function suFillGrid(){ const s=SU.sim; for(let j=0;j<SG;j++){ const i=Math.floor(j*SU_N/SG); Igrid[j]=(s.re[i]*s.re[i]+s.im[i]*s.im[i])/SU_IREF; } }
+const suPump=()=> SU.phase===0?0:Math.min(1,SU.sim.n/1500);
+
+function drawKerrInset(c){
+  const x0=1235,y0=8,w=650,h=118;
+  roundRect(c,x0,y0,w,h,10); c.fillStyle='rgba(10,20,38,0.85)'; c.fill(); c.strokeStyle='#2c4366'; c.lineWidth=1; c.stroke();
+  label(c,'Kerr lens',x0+w/2,y0+20,{s:15,c:'#cfe0f7'});
+  const panel=(cx,bright)=>{
+    const yc=y0+62, xa=cx-140, xc1=cx-60, xc2=cx+10, xap=cx+110;
+    c.fillStyle='rgba(255,120,170,0.25)'; c.fillRect(xc1,yc-26,xc2-xc1,52);
+    c.fillStyle='#8fa3c0'; c.fillRect(xap-2,yc-34,4,22); c.fillRect(xap-2,yc+12,4,22);   // aperture blades
+    c.strokeStyle=bright?'rgba(255,150,110,0.95)':'rgba(255,150,110,0.45)'; c.lineWidth=bright?2.2:1.4;
+    for(const sgn of [-1,1]){ c.beginPath(); c.moveTo(xa,yc+sgn*16); c.lineTo(xc1,yc+sgn*16);
+      if(bright){ c.lineTo(xc2,yc+sgn*9); c.lineTo(xap+40,yc-sgn*4); } else { c.lineTo(xc2,yc+sgn*16); c.lineTo(xap,yc+sgn*20); }
+      c.stroke(); }
+    if(!bright){ c.fillStyle='rgba(255,120,90,0.7)'; c.beginPath(); c.arc(xap,yc-20,3,0,7); c.arc(xap,yc+20,3,0,7); c.fill(); }
+    label(c,bright?'intense: self-focuses → less loss':'dim: clipped → more loss',cx,y0+h-6,{s:13,w:500,c:bright?'#ffc56a':'#9fb3cf'});
+  };
+  panel(x0+165,false); panel(x0+485,true);
+}
+function drawStartup(c){
+  const L=CAV.x1-CAV.x0, RT=2*L, sT=(simT*V/RT)%1, col=[255,110,90], pump=suPump();
+  const sh=SU.shake>0?5*Math.sin(simT*70)*SU.shake:0;
+  label(c,SU_PH[SU.phase].name,40,78,{s:20,c:'#ffc56a',a:'left'});
+  if(SU.hold!==null){ c.font='600 20px Inter,Segoe UI,sans-serif'; const w=c.measureText(SU_PH[SU.phase].name).width;
+    label(c,(SU.hold===2||SU.hold===5||SU.hold===0)?'· held':'· held (repeating)',40+w+12,78,{s:15,w:500,c:'#8fb0e0',a:'left'});
+  }
+  // pump laser + green beam through the (dichroic) high reflector
+  roundRect(c,14,BY-30,128,60,10); c.fillStyle='#14301f'; c.fill(); c.strokeStyle='#3f9a5f'; c.lineWidth=1.5; c.stroke();
+  label(c,'pump laser',78,BY-4,{s:14,c:'#bff5cf'}); label(c,'532 nm, CW',78,BY+14,{s:13,w:400,c:'#8fd6a6'});
+  if(pump>0){ c.globalCompositeOperation='lighter';
+    const g=c.createLinearGradient(142,0,700,0); g.addColorStop(0,`rgba(60,255,110,${0.75*pump})`); g.addColorStop(0.75,`rgba(60,255,110,${0.6*pump})`); g.addColorStop(1,'rgba(60,255,110,0)');
+    c.fillStyle=g; c.fillRect(142,BY-4,558,8);
+    const f=c.createRadialGradient(640,BY,4,640,BY,90); f.addColorStop(0,`rgba(255,90,140,${0.55*pump})`); f.addColorStop(1,'rgba(255,90,140,0)');
+    c.fillStyle=f; c.fillRect(550,BY-90,180,180); c.globalCompositeOperation='source-over'; }
+  // mirrors (shake on nudge)
+  c.fillStyle='#c9d6ea'; c.beginPath(); c.ellipse(CAV.x0-6+sh,BY,10,70,0,-Math.PI/2,Math.PI/2,true); c.fill();
+  c.fillStyle='rgba(200,220,255,0.55)'; c.fillRect(CAV.x1,BY-70,9,140);
+  label(c,'high reflector',CAV.x0,BY+92,{s:15,w:500});
+  label(c,'output coupler',CAV.x1+5,BY+92,{s:15,w:500});
+  // prism pair inside the cavity (the classic thing you tap)
+  const prism=(x,up,dx)=>{ c.beginPath(); if(up){c.moveTo(x+dx,BY-30);c.lineTo(x+dx+30,BY+40);c.lineTo(x+dx-30,BY+40);} else {c.moveTo(x+dx,BY+44);c.lineTo(x+dx+30,BY-26);c.lineTo(x+dx-30,BY-26);} c.closePath();
+    c.fillStyle='rgba(150,210,255,0.12)'; c.fill(); c.strokeStyle='rgba(170,220,255,0.6)'; c.lineWidth=1.3; c.stroke(); };
+  prism(880,false,0); prism(1010,true,sh*1.6);
+  label(c,'prisms',945,BY+92,{s:13,w:400,c:'#7f95b5'});
+  if(SU.shake>0) label(c,'tap!',1010+sh,BY-48,{s:22,c:'#ffc56a'});
+  // crystal
+  c.fillStyle='rgba(255,120,170,0.30)'; c.strokeStyle='rgba(255,150,190,0.8)'; c.beginPath(); c.moveTo(580,BY-34); c.lineTo(720,BY-34); c.lineTo(700,BY+34); c.lineTo(560,BY+34); c.closePath(); c.fill(); c.stroke();
+  label(c,'Ti:sapphire crystal',640,BY-46,{s:15,w:500});
+  // circulating light (both directions) and output
+  c.globalCompositeOperation='lighter';
+  const draw=(x,amp,alpha)=>{ const h=Math.min(95,92*Math.sqrt(amp)); if(h<0.8) return; c.fillStyle=rgba(col,alpha); c.fillRect(x,BY-h,1.6,2*h); };
+  for(let x=CAV.x0;x<CAV.x1;x+=1.5){ const d=x-CAV.x0; draw(x,Iat(sT-d/RT)+Iat(sT-(RT-d)/RT),0.55); }
+  for(let x=CAV.x1+9;x<1920;x+=1.5){ const d=x-CAV.x1; draw(x,0.35*Iat(sT-(L+d)/RT),0.7); }
+  c.globalCompositeOperation='source-over';
+  drawKerrInset(c);
+  label(c,'schematic · time-compressed',1880,370,{s:13,w:400,c:'#566d8f',a:'right'});
+}
+const Iat=s=>{ s=((s%1)+1)%1; return Igrid[Math.floor(s*SG)%SG]; };
+const CAV={x0:180,x1:1150};
+function drawCavity(c){
+  const L=CAV.x1-CAV.x0, RT=2*L, sT=(simT*V/RT)%1, col=[255,110,90];
+  // mirrors
+  c.fillStyle='#c9d6ea'; c.beginPath(); c.ellipse(CAV.x0-6,BY,10,70,0,-Math.PI/2,Math.PI/2,true); c.fill();
+  c.fillStyle='rgba(200,220,255,0.55)'; c.fillRect(CAV.x1,BY-70,9,140);
+  label(c,'high reflector',CAV.x0-6,BY+100,{s:15,w:500}); label(c,'output coupler',CAV.x1+5,BY+100,{s:15,w:500});
+  // gain crystal
+  c.fillStyle='rgba(255,120,170,0.30)'; c.strokeStyle='rgba(255,150,190,0.8)'; c.beginPath(); c.moveTo(580,BY-34); c.lineTo(720,BY-34); c.lineTo(700,BY+34); c.lineTo(560,BY+34); c.closePath(); c.fill(); c.stroke();
+  label(c,'Ti:sapphire crystal (gain)',640,BY-48,{s:15,w:500});
+  // field: intracavity (both directions) and output
+  c.globalCompositeOperation='lighter';
+  const draw=(x,amp,alpha)=>{ const h=Math.min(95,92*Math.sqrt(amp)); if(h<1.2) return; c.fillStyle=rgba(col,alpha); c.fillRect(x,BY-h,1.6,2*h); };
+  for(let x=CAV.x0;x<CAV.x1;x+=1.5){ const d=x-CAV.x0; const v=Iat(sT-d/RT)+Iat(sT-(RT-d)/RT); draw(x,v,0.55); }
+  for(let x=CAV.x1+9;x<1920;x+=1.5){ const d=x-CAV.x1; draw(x,0.35*Iat(sT-(L+d)/RT),0.7); }
+  c.globalCompositeOperation='source-over';
+  label(c,S.locked?'phases locked → pulses':'phases random → noisy light',1040,58,{s:20,c:S.locked?'#ffc56a':'#ff9a7a'});
+  label(c,'round trip T = 2L/c',1540,BY+100,{s:15,w:400,c:'#8ea3c2'});
+}
+
+function drawBench(dt){
+  const c=ctx.bench; c.clearRect(0,0,1920,380);
+  // optical rail
+  c.strokeStyle='#1d2c45'; c.lineWidth=2; c.beginPath(); c.moveTo(20,BY+180-2); c.lineTo(1900,BY+180-2); c.stroke();
+  const sc=S.scene;
+  if(sc===4){ if(S.mlView==='startup') drawStartup(c); else drawCavity(c); return; }
+  // spawn & move packets
+  if(sc<=2){
+    const open=chopperOpen();
+    const w=widthMap(M.A.span), spacing=Math.max(400,w+160), interval=spacing/V; // s between slots
+    const omega=(Math.PI/CH.slots*2)/interval; // one slot period per interval
+    if(!S.paused) wheelAng+=omega*dt;
+    if(open && !lastOpen) packets.push({xc:CH.x-w/2});
+    lastOpen=open;
+  } else {
+    spawnT-=dt; if(spawnT<=0 && !S.paused){ packets.push({xc:362-widthMap(M.A.span)/2}); spawnT=1.6; }
+  }
+  const g=glassX(); const endX= sc<=2 ? 1650 : 1700;
+  if(!S.paused) for(const p of packets) p.xc += V*dt;   // constant speed everywhere (see note in readout)
+  // components
+  if(sc<=2){ drawHeNe(c); drawCW(c,340,CH.x); }
+  else { drawFsLaser(c); }
+  if(sc>=2) drawGlass(c, sc===2?`BK7 glass · ${S.L2.toFixed(1)} mm`:`glass / optics · ${S.L3.toFixed(0)} mm BK7-equiv.`);
+  if(sc===3) drawPrisms(c);
+  // packets
+  c.save(); c.beginPath(); const clipX0 = sc<=2? CH.x : 360; c.rect(clipX0,0,endX-clipX0,380); c.clip();
+  c.lineWidth=2.6; c.globalCompositeOperation='lighter';
+  for(let i=packets.length-1;i>=0;i--){ const p=packets[i]; const st=stageAt(p.xc); drawPacket(c,p.xc,st.P,st.w); if(p.xc-st.w/2>endX+5) packets.splice(i,1); }
+  c.restore(); c.globalCompositeOperation='source-over';
+  if(sc<=2) drawChopper(c);
+  if(sc<=2) drawSpectrometer(c); else drawTarget(c);
+  label(c,'not to scale',40,362,{s:13,w:400,c:'#566d8f',a:'left'});
+}
+
+/* =====================================================================
+   PLOTS
+   ===================================================================== */
+function axes(c,W,H,x0,x1,y0,y1){ c.strokeStyle='#2a3d5c'; c.lineWidth=1; c.beginPath(); c.moveTo(x0,y1); c.lineTo(x1,y1); c.moveTo(x0,y0); c.lineTo(x0,y1); c.stroke(); }
+function interpE(P,t){ const x=t/DT+N/2, i=Math.floor(x); if(i<0||i>=N-1) return [0,0,0]; const f=x-i;
+  return [P.re[i]+(P.re[i+1]-P.re[i])*f, P.im[i]+(P.im[i+1]-P.im[i])*f, i]; }
+let tR=100;
+function drawTime(){
+  const c=ctx.tplot, W=760, H=390; c.clearRect(0,0,W,H);
+  const x0=60,x1=W-20,yT=48,yB=H-44, ym=(yT+yB)/2, A=(yB-yT)*0.46, m=M, sc=S.scene;
+  axes(c,W,H,x0,x1,yT,yB); c.strokeStyle='#1c2a42'; c.beginPath(); c.moveTo(x0,ym); c.lineTo(x1,ym); c.stroke();
+  if(sc===4){ if(S.mlView==='startup') drawSUTime(c,W,H,x0,x1,yT,yB); else drawMLTime(c,W,H,x0,x1,yT,yB); return; }
+  $('tTitle').textContent = 'Field vs Position';
+  if(m.analytic){
+    const R=m.span*0.75; tR=R; const col=devRGB(0);
+    for(let x=x0;x<=x1;x++){ const t=(x-(x0+x1)/2)/((x1-x0)/2)*R; const a= m.shape==='gauss'? Math.exp(-2*LN2*t*t/(m.tau*m.tau)) : (Math.abs(t)<=m.tau/2?1:0);
+      c.fillStyle=rgba(col,0.85); c.fillRect(x,ym-A*a,1,2*A*a); }
+    tickZ(c,x0,x1,yB,R); return;
+  }
+  const out = sc===1 ? m.A : m.C;
+  let target = Math.max(4*m.tau*(m.shape==='gauss'?1:0.6), 1.12*Math.max(Math.abs(out.ta),Math.abs(out.tb)), sc===1?0:1.12*Math.max(Math.abs(m.A.ta),Math.abs(m.A.tb)));
+  if(sc===1) target=Math.max(target,1.12*Math.max(Math.abs(m.A.ta),Math.abs(m.A.tb)));
+  tR = tR + (target-tR)*0.25; if(Math.abs(tR-target)/target<0.01) tR=target; const R=tR;
+  const pxPerFs=(x1-x0)/(2*R), T0=m.lam0/C, pxCyc=pxPerFs*T0;
+  const tx=x=>-(x-(x0+x1)/2)/pxPerFs;   // position → time: right = front (arrives first)
+  // ghost envelopes
+  const ghost=(P,style,dash)=>{ c.strokeStyle=style; c.setLineDash(dash); c.lineWidth=1.5; c.beginPath();
+    for(let x=x0;x<=x1;x+=1){ const [r,i]=interpE(P,tx(x)); const a=Math.sqrt((r*r+i*i)/m.ref.Ipk); x===x0?c.moveTo(x,ym-A*a):c.lineTo(x,ym-A*a);} c.stroke(); c.setLineDash([]); };
+  if(sc>=2) ghost(m.A,'rgba(255,255,255,0.45)',[5,4]);
+  if(sc===3 && Math.abs(S.pre)>0) ghost(m.B,'rgba(110,220,255,0.6)',[2,4]);
+  c.globalCompositeOperation='lighter';
+  if(pxCyc>=5){
+    let px=null,py=null; c.lineWidth=2;
+    for(let x=x0;x<=x1;x+=0.5){ const t=tx(x); const [r,i,n]=interpE(out,t); if(n<=1) continue;
+      const w0t=m.w0*t, f=r*Math.cos(w0t)+i*Math.sin(w0t), y=ym-A*f/Math.sqrt(m.ref.Ipk);
+      const I=r*r+i*i; const col=devRGB(instDev(out.re,out.im,out.I,n,out.pk,m.dwHalf));
+      if(px!==null){ c.strokeStyle=rgba(col,I>out.pk*1e-4?0.95:0.25); c.beginPath(); c.moveTo(px,py); c.lineTo(x,y); c.stroke(); }
+      px=x; py=y; }
+  } else {
+    for(let x=x0;x<=x1;x+=1){ const t=tx(x); const [r,i,n]=interpE(out,t); if(n<=1) continue; const I=r*r+i*i; if(I<out.pk*1e-5) continue;
+      const a=Math.sqrt(I/m.ref.Ipk), col=devRGB(instDev(out.re,out.im,out.I,n,out.pk,m.dwHalf));
+      c.fillStyle=rgba(col,0.9); c.fillRect(x,ym-A*a,1.2,2*A*a); }
+  }
+  c.globalCompositeOperation='source-over';
+  // envelope
+  c.strokeStyle='rgba(255,255,255,0.8)'; c.lineWidth=1.2; c.beginPath();
+  for(let x=x0;x<=x1;x+=1){ const [r,i]=interpE(out,tx(x)); const a=Math.sqrt((r*r+i*i)/m.ref.Ipk); x===x0?c.moveTo(x,ym-A*a):c.lineTo(x,ym-A*a);} c.stroke();
+  // legend
+  let ly=yT-6; c.textAlign='left';
+  if(sc>=2){ label(c,'- - unstretched',x1,ly,{s:13,w:500,c:'#cfd8e6',a:'right'}); }
+  if(sc===3 && Math.abs(S.pre)>0) label(c,'···· leaving laser',x1-130,ly,{s:13,w:500,c:'#7fe0ff',a:'right'});
+  tickZ(c,x0,x1,yB,R);
+}
+function niceStep(r){ const p=Math.pow(10,Math.floor(Math.log10(r))); const m=r/p; return (m<2?0.5:m<5?1:2)*p; }
+function tickZ(c,x0,x1,yB,R){        // R = half-width in fs; convert to distance in air (c = 0.2998 µm/fs)
+  const Rz=R*C/1000, st=niceStep(Rz/2), unit = Rz>=5e4? [1e6,'m'] : Rz>=500? [1e3,'mm'] : [1,'µm'];
+  for(let z=-Math.floor(Rz/st)*st;z<=Rz;z+=st){ const x=(x0+x1)/2 + z/Rz*(x1-x0)/2;
+    c.strokeStyle='#2a3d5c'; c.beginPath(); c.moveTo(x,yB); c.lineTo(x,yB+5); c.stroke();
+    label(c,(+(z/unit[0]).toPrecision(3)).toString(),x,yB+20,{s:13,w:400,c:'#8ea3c2'}); }
+  label(c,unit[1],x1,yB+36,{s:14,w:600,c:'#8ea3c2',a:'right'});
+}
+function drawMLTime(c,W,H,x0,x1,yT,yB){
+  $('tTitle').textContent='Intensity vs Time';
+  const st=mlStats, A=(yB-yT)*0.9;
+  c.fillStyle='rgba(255,110,90,0.25)'; c.strokeStyle='rgba(255,140,110,1)'; c.lineWidth=1.6;
+  c.beginPath(); c.moveTo(x0,yB);
+  for(let x=x0;x<=x1;x+=0.5){ const s=(x-x0)/(x1-x0)*3; c.lineTo(x,yB-A*Iat(s)); } c.lineTo(x1,yB); c.closePath(); c.fill(); c.stroke();
+  const ya=yB-A*st.mean; c.strokeStyle='#7ff0a8'; c.setLineDash([6,4]); c.beginPath(); c.moveTo(x0,ya); c.lineTo(x1,ya); c.stroke(); c.setLineDash([]);
+  label(c,'average',x1,ya-6,{s:13,w:600,c:'#7ff0a8',a:'right'});
+  for(let k=0;k<=3;k++){ const x=x0+(x1-x0)*k/3; label(c,k+'T',x,yB+20,{s:13,w:400,c:'#8ea3c2'}); }
+  label(c,'round trips',x1,yB+36,{s:14,w:600,c:'#8ea3c2',a:'right'});
+}
+function drawSpec(){
+  const c=ctx.splot, W=640, H=390; c.clearRect(0,0,W,H);
+  const x0=50,x1=W-56,yT=48,yB=H-44, m=M, sc=S.scene; axes(c,W,H,x0,x1,yT,yB);
+  if(sc===4){ if(S.mlView==='startup') drawSUSpec(c,x0,x1,yT,yB); else drawComb(c,x0,x1,yT,yB); return; }
+  const l0 = sc===3?640:450, l1 = sc===3?980:850;
+  $('sTitle').textContent = 'Spectrum';
+  const lx=l=>x0+(l-l0)/(l1-l0)*(x1-x0), A=yB-yT-14;
+  const narrow = m.analytic || (m.lamB-m.lamA)<1.2;
+  for(let x=x0;x<=x1;x+=1){ const lam=l0+(x-x0)/(x1-x0)*(l1-l0); let s=specNorm(lam);
+    const col = sc===3 ? devRGB((2*Math.PI*C/lam-m.w0)/m.dwHalf) : (lam>760? [110,40,40] : wl2rgb(lam));
+    if(s>0.002){ c.fillStyle=rgba(col,0.9); c.fillRect(x,yB-A*s,1.1,A*s); } }
+  if(narrow){ const x=lx(m.lam0); c.fillStyle=rgba(devRGB(0),1); c.fillRect(x-1,yT+14,2.4,A);
+    label(c,`width ${fLam(m.analytic? m.lam0*m.lam0*m.dnu/C : m.lamB-m.lamA)}`,x+10,yT+40,{s:14,w:500,c:'#ffc56a',a:'left'}); }
+  // ticks
+  for(let l=Math.ceil(l0/50)*50;l<=l1;l+=50){ const x=lx(l); c.strokeStyle='#2a3d5c'; c.beginPath(); c.moveTo(x,yB); c.lineTo(x,yB+5); c.stroke(); label(c,l,x,yB+20,{s:13,w:400,c:'#8ea3c2'}); }
+  label(c,'nm',x1,yB+36,{s:14,w:600,c:'#8ea3c2',a:'right'});
+  if(sc<3 && !narrow){ // FWHM bracket
+    const xa=lx(m.lamA), xb=lx(m.lamB), y=yB-A*0.5; c.strokeStyle='#fff'; c.lineWidth=1.2; c.beginPath(); c.moveTo(xa,y); c.lineTo(xb,y); c.stroke();
+    label(c,`${m.lamA.toFixed(0)}–${m.lamB.toFixed(0)} nm`,(xa+xb)/2,y-8,{s:13,w:600,c:'#fff'}); }
+  // spectral phase overlays
+  if(!m.analytic && sc>=2){
+    const curves=[]; const Lg=m.L;
+    if(sc===2 && Lg>0) curves.push({f:k=>m.phG[k]*Lg,c:'#ff9e5e',n:'phase (glass)',dash:[]});
+    if(sc===3){ if(Lg>0) curves.push({f:k=>m.phG[k]*Lg,c:'#ff9e5e',n:'glass',dash:[6,4]});
+      if(m.phPre) curves.push({f:k=>m.phPre[k],c:'#6fd8ff',n:'pre-comp',dash:[6,4]});
+      curves.push({f:k=>(Lg>0?m.phG[k]*Lg:0)+(m.phPre?m.phPre[k]:0),c:'#ffffff',n:'net',dash:[]}); }
+    // range where spectrum > 1%
+    let pm=1; const ks=[];
+    for(let x=x0;x<=x1;x+=2){ const lam=l0+(x-x0)/(x1-x0)*(l1-l0); if(specNorm(lam)<0.01) continue; const k=Math.round((2*Math.PI*C/lam-m.w0)/DW+N/2); ks.push([x,k]);
+      for(const cu of curves) pm=Math.max(pm,Math.abs(cu.f(k))); }
+    pm=Math.max(pm,8); const yc=yT+(yB-yT)*0.42, sY=(yB-yT)*0.36/pm;
+    for(const cu of curves){ c.strokeStyle=cu.c; c.setLineDash(cu.dash); c.lineWidth=2.2; c.beginPath(); let st=false;
+      for(const [x,k] of ks){ const y=yc-cu.f(k)*sY; st?c.lineTo(x,y):c.moveTo(x,y); st=true; } c.stroke(); c.setLineDash([]); }
+    let ly=yT+4; for(const cu of curves){ c.fillStyle=cu.c; c.fillRect(x1-200,ly-5,18,3); label(c,cu.n,x1-176,ly,{s:13,w:500,c:cu.c,a:'left'}); ly+=17; }
+  }
+}
+function drawSUTime(c,W,H,x0,x1,yT,yB){
+  $('tTitle').textContent='Light in Cavity';
+  const A=(yB-yT)*0.92, n=SG; let mx=0, mean=0; for(let j=0;j<n;j++){ mx=Math.max(mx,Igrid[j]); mean+=Igrid[j]/n; }
+  const trace=(scale,fill,stroke)=>{ c.fillStyle=fill; c.strokeStyle=stroke; c.lineWidth=1.6; c.beginPath(); c.moveTo(x0,yB);
+    for(let x=x0;x<=x1;x+=0.5){ const v=Math.min(1.05,Igrid[Math.floor((x-x0)/(x1-x0)*(n-1))]*scale); c.lineTo(x,yB-A*v); } c.lineTo(x1,yB); c.closePath(); c.fill(); c.stroke(); };
+  if(mx>0 && mx<0.06){ trace(20,'rgba(120,160,220,0.12)','rgba(140,180,240,0.7)'); label(c,'blue: ×20',x1,yT+12,{s:13,w:500,c:'#8fb0e0',a:'right'}); }
+  const showGhost = SU.ghost && (SU.phase===3 || (SU.phase===4 && SU.sim.n-SU.nTap<12));
+  if(showGhost){ const g=SU.ghost; c.strokeStyle='rgba(140,180,240,0.85)'; c.setLineDash([5,4]); c.lineWidth=1.5; c.beginPath();
+    for(let x=x0;x<=x1;x+=1){ const v=Math.min(1.05,20*g[Math.floor((x-x0)/(x1-x0)*(n-1))]); x===x0?c.moveTo(x,yB-A*v):c.lineTo(x,yB-A*v); } c.stroke(); c.setLineDash([]);
+    label(c,'dashed: before tap (×20)',x1,yT+12,{s:13,w:500,c:'#8fb0e0',a:'right'}); }
+  trace(1,'rgba(255,110,90,0.28)','rgba(255,140,110,1)');
+  if(SU.phase===3 && SU.tapped){ let jm=0; for(let j=0;j<n;j++) if(Igrid[j]>Igrid[jm]) jm=j;
+    const xm=x0+jm/(n-1)*(x1-x0), ym=yB-A*Math.min(1.05,Igrid[jm]);
+    label(c,'← bump from the tap',xm+40,ym+20,{s:15,w:700,c:'#ffc56a',a:'left'}); }
+  const ya=yB-A*mean; c.strokeStyle='#7ff0a8'; c.setLineDash([6,4]); c.beginPath(); c.moveTo(x0,ya); c.lineTo(x1,ya); c.stroke(); c.setLineDash([]);
+  label(c,'average',x0+6,ya-6,{s:13,w:600,c:'#7ff0a8',a:'left'});
+  label(c,'0',x0,yB+20,{s:13,w:400,c:'#8ea3c2'}); label(c,'T',x1,yB+20,{s:13,w:400,c:'#8ea3c2'});
+}
+function drawSUSpec(c,x0,x1,yT,yB){
+  $('sTitle').textContent='Spectrum';
+  const s=SU.sim, N=SU_N, r=Float64Array.from(s.re), i=Float64Array.from(s.im); fft(r,i,-1);
+  const K=100, P=[]; let mx=0; for(let k=-K;k<K;k++){ const j=(k+N)%N, v=r[j]*r[j]+i[j]*i[j]; P.push(v); if(v>mx) mx=v; }
+  const A=yB-yT-40, sp=(x1-x0-20)/(2*K);
+  for(let q=0;q<2*K;q++){ const v=mx>0?P[q]/mx:0; if(v<0.004) continue; const x=x0+10+q*sp, h=A*v;
+    c.fillStyle=rgba(devRGB((q-K)/45),0.95); c.fillRect(x,yB-h,Math.max(1.2,sp*0.6),h); }
+  let n=0; for(const v of P) if(mx>0 && v>mx*0.05) n++;
+  label(c,`${n} modes`,x1,yT+12,{s:14,w:600,c:'#ffc56a',a:'right'});
+  label(c,'frequency',x1,yB+36,{s:14,w:600,c:'#8ea3c2',a:'right'});
+}
+function drawComb(c,x0,x1,yT,yB){
+  $('sTitle').textContent='Spectrum';
+  const st=mlStats, n=st.n, A=yB-yT-30, mx=Math.max(...st.a.map(a=>a*a));
+  const sp=(x1-x0-40)/Math.max(n,20), xc=(x0+x1)/2;
+  for(let m=0;m<n;m++){ const x=xc+(m-(n-1)/2)*sp, h=A*st.a[m]*st.a[m]/mx; c.fillStyle='rgba(255,130,100,0.95)'; c.fillRect(x-1,yB-h,2.2,h); }
+  if(n>1){ const xa=xc-sp*0.5, xb=xc+sp*0.5, y=yB-A-8; c.strokeStyle='#fff'; c.beginPath(); c.moveTo(xa,y); c.lineTo(xb,y); c.stroke(); label(c,'Δν = c/2L',xc,y-6,{s:13,w:600,c:'#fff'}); }
+  label(c,'frequency',x1,yB+36,{s:14,w:600,c:'#8ea3c2',a:'right'});
+}
+
+/* =====================================================================
+   READOUTS
+   ===================================================================== */
+function row(k,v,cls=''){ return `<div class="row"><span class="k">${k}</span><span class="v ${cls}">${v}</span></div>`; }
+let lastRO='';
+function readouts(){
+  const m=M, sc=S.scene; let h='';
+  if(sc===4 && S.mlView==='startup'){ const st=SU.sim.stats(), pump=suPump();
+    h+=`<div class="rt">Start-up</div>`+row('Stage',SU_PH[SU.phase].chip||'0 · Pump off','hl')
+      +row('Pump',pump===0?'off':pump<1?Math.round(100*pump)+'% (turning on)':'on')
+      +row('Model round trips',SU.sim.n.toLocaleString())
+      +row('Peak ÷ average power',st.E>1e-3?st.pk.toFixed(1)+'×':'—',st.pk>20?'good':'')
+      +row('Pulsed?',SU.phase>=5?'yes, mode-locked':SU.phase>=3?'forming…':'no',SU.phase>=5?'good':SU.phase>=3?'hl':'bad');
+  } else if(sc===4){ const st=mlStats;
+    h+=`<div class="rt">Mode-locking</div>`+row('Modes',st.n)+row('Phases',S.locked?'locked':'random',S.locked?'good':'bad')
+      +row('Peak ÷ average power',(st.mx/st.mean).toFixed(1)+'×','hl')
+      +(S.locked&&st.n>1?row('Pulse width (FWHM)',(st.fw*100).toFixed(1)+'% of round trip'):row('Pulse width','—'));
+  } else {
+    const dnuTHz=m.dnu*1000, dlam= m.analytic? m.lam0*m.lam0*m.dnu/C : (m.lamB-m.lamA);
+    const tauIn = m.analytic? m.tau : m.A.fwhm, tbp=m.dnu*tauIn, tl= m.shape==='gauss'?0.441:0.886;
+    if(sc===1){
+      h+=`<div class="rt">The slice</div>`+row('Duration (FWHM)',fT(tauIn),'hl')+row('Spectral width Δν',fNu(dnuTHz))+row('Spectral width Δλ',fLam(dlam),'hl')
+        +row('Δν·Δt',tbp.toFixed(3)+(m.shape==='gauss'?'  (limit 0.441)':'  (ideal rect 0.886)'))
+        +row('Length in space (c·Δt)',fLen(C*tauIn/1000))+row('Optical cycles in pulse',(tauIn*C/m.lam0).toLocaleString(undefined,{maximumFractionDigits:tauIn<100?1:0}));
+    } else if(sc===2){
+      const tauO=m.tauOut, str=tauO/tauIn;
+      h+=`<div class="rt">Before → after the glass</div>`+row('Input duration',fT(tauIn))+row('Glass GDD',`+${Math.round(m.GDDg)} fs²  (${m.g.k2.toFixed(1)} fs²/mm)`)
+        +row('Output duration',fT(tauO),str>1.5?'bad':'good')+row('Stretch factor',str.toFixed(str<10?2:0)+'×',str>1.5?'bad':'good')
+        +row('Spectral width Δλ',fLam(dlam)+'  (unchanged)')+row('Δν·Δt after glass',(m.dnu*tauO).toFixed(2)+' (min '+tl+')')
+        +row('Peak intensity',m.analytic?'≈100%':(100*m.C.pk/m.ref.Ipk).toFixed(m.C.pk/m.ref.Ipk<0.1?1:0)+'%');
+    } else {
+      const Pk=P=>EPULSE*P.pk/P.energy*1e15; // W: energy·(peak/∫I dt), fs→s
+      const pkTL=Pk(m.A), pkOut=Pk(m.C), rel2=m.C.int2/m.A.int2, net=m.GDDg+S.pre;
+      h+=`<div class="rt">Laser → pre-compensator → glass → sample</div>`
+        +row('Laser pulse (shortest possible)',fT(m.A.fwhm))+row('Bandwidth Δλ',fLam(dlam))
+        +row('Leaving pre-compensator',fT(m.B.fwhm))+row('GDD: glass / pre-comp',`+${Math.round(m.GDDg)} / ${S.pre>0?'+':''}${Math.round(S.pre)} fs²`)
+        +row('Net GDD',`${net>0?'+':''}${Math.round(net)} fs²`,Math.abs(net)<0.05*Math.max(1,m.GDDg)+5?'good':'bad')
+        +row('Pulse at sample',fT(m.C.fwhm),m.C.fwhm<1.15*m.A.fwhm?'good':'bad')
+        +row('Peak power',fP(pkOut)+`  (max ${fP(pkTL)})`,'hl')
+        +row('Two-photon signal',(100*rel2).toFixed(0)+'%',rel2>0.85?'good':'bad');
+    }
+  }
+  if(h!==lastRO){ $('readouts').innerHTML=h; lastRO=h; }
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let last=performance.now(), mlDirtyT=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  stepDemo(now);
+  if(!S.paused) simT+=dt;
+  if(S.scene===4 && S.mlView==='startup'){ if(!S.paused) suStep(dt); suFillGrid(); }
+  else if(S.scene===4){ if(!S.locked && !S.paused){ for(let i=0;i<MAXM;i++) phases[i]+=(Math.random()-0.5)*0.25; } buildML(); }
+  if(dirty){ buildModel(); dirty=false; }
+  drawBench(S.paused?0:dt); drawTime(); drawSpec(); readouts();
+  requestAnimationFrame(frame);
+}
+fit(); setScene(1); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
