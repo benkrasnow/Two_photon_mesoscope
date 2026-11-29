@@ -1,0 +1,4 @@
+# Raw volumes are large; they live on Google Drive (see README)
+*.u16
+volume_*.json
+.claude/

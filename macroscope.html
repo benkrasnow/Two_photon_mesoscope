@@ -1,0 +1,1502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-Photon Macroscope</title>
+<style>
+  :root {
+    --bg:#14171c; --panel:#1d2128; --line:#2c333d; --text:#e4e8ee; --dim:#8b95a3;
+    --accent:#4cc2ff; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui,Segoe UI,sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; font-weight:600; flex:1; min-width:200px; }
+  main { display:grid; gap:12px; padding:12px 16px; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); max-width:1200px; margin:auto; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  section h2 { margin:0 0 10px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); font-weight:600; }
+  .wide { grid-column:1/-1; }
+  button, select, input { font:inherit; color:var(--text); background:#262c35; border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  button { cursor:pointer; }
+  button:hover:not(:disabled) { border-color:var(--accent); }
+  button:disabled, input:disabled, select:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--accent); color:#04121a; border-color:var(--accent); font-weight:600; }
+  button.toggled { background:var(--warn); color:#241a02; border-color:var(--warn); font-weight:700; }
+  button.stop { background:var(--bad); color:#210606; border-color:var(--bad); font-weight:700; }
+  input[type=number] { width:100px; }
+  input[type=range] { width:100%; padding:0; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .row label { color:var(--dim); }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--bad); display:inline-block; }
+  .dot.on { background:var(--ok); }
+  .mono { font-family:ui-monospace,Consolas,monospace; }
+  #adcBig { display:inline-block; min-width:5ch; text-align:right; font-size:48px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
+  #adcVolts { display:inline-block; min-width:9ch; margin-left:.6em; }
+  #adcVolts { font-size:20px; color:var(--accent); margin-left:10px; }
+  .bar { height:10px; background:#11141a; border-radius:5px; overflow:hidden; margin:8px 0; }
+  .bar > div { height:100%; width:0; background:var(--accent); }
+  canvas { width:100%; height:130px; background:#11141a; border-radius:6px; display:block; }
+  .pos { font-size:30px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:10px; background:#262c35; color:var(--dim); }
+  .badge.on { background:var(--warn); color:#241a02; }
+  .jog button { min-width:64px; }
+  #log { height:120px; overflow:auto; background:#11141a; border-radius:6px; padding:6px 8px; font-size:12px; color:var(--dim); white-space:pre-wrap; }
+  details summary { cursor:pointer; color:var(--dim); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  .unsupported { display:none; background:var(--bad); color:#210606; padding:10px 16px; font-weight:600; }
+  .frm { display:grid; grid-template-columns:128px 1fr; gap:6px 8px; align-items:center; }
+  .frm > label { color:var(--dim); }
+  .frm input[type=number] { width:88px; }
+  .frm select { max-width:100%; }
+  .est { background:#11141a; border-radius:6px; padding:8px 10px; margin:10px 0 6px; font-size:13px; line-height:1.55; }
+  .est b { font-variant-numeric:tabular-nums; }
+  .est .warn { color:var(--warn); } .est .err { color:var(--bad); }
+  .progress { height:8px; background:#11141a; border-radius:4px; overflow:hidden; margin:8px 0 4px; }
+  .progress > div { height:100%; width:0; background:var(--ok); }
+  .imgwrap { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+  .imgbox { flex:1 1 420px; min-width:300px; max-width:820px; }
+  #scanCanvas { width:100%; height:auto; background:#0b0d10; border-radius:6px; display:block; }
+  .imgctl { flex:0 1 330px; min-width:280px; }
+  .imgctl .frm { grid-template-columns:90px 1fr; }
+  .imgctl input[type=range] { width:100%; }
+  #hist { height:90px; }
+  .small { font-size:12px; color:var(--dim); }
+  #scanMap { width:100%; max-width:380px; aspect-ratio:1; height:auto; display:block; margin:12px auto 0; background:#11141a; border-radius:6px; touch-action:none; }
+  .ovgrid { display:grid; gap:6px; width:100%; max-width:820px; overflow:hidden; }
+  .ov { position:relative; background:#0b0d10; border-radius:4px; overflow:hidden; }
+  .ov canvas { width:100%; height:100%; background:#0b0d10; border-radius:0; cursor:crosshair; touch-action:none; }
+  .ov .lbl { position:absolute; left:6px; top:3px; font-size:11px; color:var(--dim); pointer-events:none; text-shadow:0 0 3px #000; }
+  #ovInfo { font-size:12px; color:var(--dim); margin-top:6px; min-height:36px; line-height:1.6; }
+  .rng { display:flex; gap:8px; align-items:center; } .rng input { flex:1; min-width:0; } .rng .mono { width:92px; text-align:right; font-size:12px; }
+</style>
+</head>
+<body>
+<div class="unsupported" id="unsupported">This browser has no Web Serial API. Use Chrome, Edge or another Chromium browser (over https:// or from file://, localhost).</div>
+<header>
+  <h1>Two-Photon Macroscope</h1>
+  <span><span class="dot" id="connDot"></span> <span id="connText">Disconnected</span></span>
+  <button class="primary" id="btnConnect">Connect</button>
+</header>
+
+<main>
+  <section>
+    <h2>PMT / ADC</h2>
+    <div class="mono"><span id="adcBig">—</span><span id="adcVolts"></span></div>
+    <div class="bar"><div id="adcBar"></div></div>
+    <canvas id="chart" width="600" height="130"></canvas>
+    <div class="row">
+      <label for="adcCh">Channel</label><select id="adcCh"></select>
+      <label for="adcRate">Stream</label>
+      <select id="adcRate">
+        <option value="0">off</option><option value="10">10 Hz</option><option value="50" selected>50 Hz</option>
+        <option value="200">200 Hz</option><option value="1000">1 kHz</option>
+      </select>
+      <label for="adcAvg">Averaging</label>
+      <select id="adcAvg"><option>1</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select>
+    </div>
+    <div class="row" style="color:var(--dim);font-size:12px">Full scale = <input id="vref" type="number" step="0.01" value="3.30" style="width:70px"> V (ADC pin max 3.3 V!)</div>
+  </section>
+
+  <section>
+    <h2>Z stage</h2>
+    <div class="row">
+      <span class="pos mono" id="zPos">—</span>
+      <span class="mono" id="zUm" style="color:var(--dim)"></span>
+      <span class="badge" id="zMoving">idle</span>
+      <span class="badge" id="zLimit" style="display:none">limit</span>
+    </div>
+    <div class="row" style="color:var(--dim);font-size:12px">target <span class="mono" id="zTarget">—</span></div>
+
+    <div class="row jog">
+      <button id="jogDown" title="Hold to move continuously toward -Z">⏪ hold −</button>
+      <button id="stepDown">−</button>
+      <select id="stepSize"><option>4</option><option>20</option><option>40</option><option>200</option><option selected>400</option><option>2000</option></select>
+      <span style="color:var(--dim)">µm</span>
+      <button id="stepUp">+</button>
+      <button id="jogUp" title="Hold to move continuously toward +Z">hold + ⏩</button>
+    </div>
+    <div class="row">
+      <label for="zGoto">Go to (µm)</label><input id="zGoto" type="number" step="any" value="0">
+      <button id="btnGoto">Go</button>
+      <button class="stop" id="btnZStop">STOP</button>
+    </div>
+    <div class="row">
+      <button id="btnZero">Set current = 0</button>
+      <label><input type="checkbox" id="zEn" checked> motor enabled</label>
+    </div>
+    <details>
+      <summary>Z settings</summary>
+      <div class="row"><label>Max speed</label><input id="zSps" type="number" min="1" value="8000"> µm/s</div>
+      <div class="row"><label>Accel</label><input id="zAcc" type="number" min="1" value="40000"> µm/s²</div>
+      <div class="row"><label>Soft limits</label><input id="zLo" type="number" value="-8000000"> to <input id="zHi" type="number" value="8000000"> µm</div>
+      <div class="row"><label>µm per step</label><input id="umStep" type="number" step="any" value="4"> <span style="color:var(--dim)">(stage calibration: 4 mm per 1000 steps)</span></div>
+      <div class="row"><button id="btnZCfg">Apply to stage</button></div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Galvo &amp; beam (bring-up)</h2>
+    <div class="row">
+      <button id="btnBlank">Beam: —</button>
+      <button id="btnCenter">Centre galvo</button>
+    </div>
+    <div class="row"><label style="width:14px">X</label><input id="gx" type="range" min="-30.58" max="30.58" step="0.001" value="0"><span class="mono" id="gxv" style="width:62px">0.000</span></div>
+    <div class="row"><label style="width:14px">Y</label><input id="gy" type="range" min="-30.58" max="30.58" step="0.001" value="0"><span class="mono" id="gyv" style="width:62px">0.000</span></div>
+    <div style="color:var(--dim);font-size:12px">Position in mm from the centre of the galvo field (0, 0); X right, Y down. The beam starts blocked on every power-up/disconnect.</div>
+  </section>
+
+  <section id="scanSec">
+    <h2>2D scan</h2>
+    <div class="frm">
+      <label>Top-left X, Y (mm)</label>
+      <span><input class="keep" id="sx0" type="number" step="any" value="-7.6459"> <input class="keep" id="sy0" type="number" step="any" value="-7.6459"></span>
+      <label>Bottom-right X, Y (mm)</label>
+      <span><input class="keep" id="sx1" type="number" step="any" value="7.6459"> <input class="keep" id="sy1" type="number" step="any" value="7.6459"></span>
+      <label>Spacing (mm/px)</label>
+      <span><input class="keep" id="sdx" type="number" min="0.0001" step="any" value="0.05973"> <input class="keep" id="sdy" type="number" min="0.0001" step="any" value="0.05973">
+        <label><input class="keep" type="checkbox" id="ssq" checked> square</label></span>
+      <label>Pixels X, Y</label>
+      <span><input class="keep" id="snx" type="number" min="1" step="1" value="257"> <input class="keep" id="sny" type="number" min="1" step="1" value="257"></span>
+      <label>Dwell (µs/pixel)</label>
+      <span><input class="keep" id="sdwell" type="number" min="1" step="1" value="50"></span>
+      <label>Line settle (µs)</label>
+      <span><input class="keep" id="sline" type="number" min="0" step="10" value="500"> <span class="small">after fly-back</span></span>
+      <label>Start settle (µs)</label>
+      <span><input class="keep" id="sstart" type="number" min="0" step="100" value="5000"></span>
+      <label>Pattern</label>
+      <select class="keep" id="spattern">
+        <option value="0">Raster, X fast (fly-back)</option>
+        <option value="1">Zigzag, X fast</option>
+        <option value="2">Raster, Y fast</option>
+        <option value="3">Zigzag, Y fast</option>
+      </select>
+      <label>Channels</label><span id="chBoxes"><label><input class="keep" type="checkbox" data-ch="0" checked> CH0</label></span>
+      <label>Beam</label>
+      <label><input class="keep" type="checkbox" id="sblank" checked> open for the whole scan (shutter), blocked between scans</label>
+    </div>
+    <canvas id="scanMap" width="340" height="340" title="Drag an edge or corner to resize, drag inside to move"></canvas>
+    <div class="small" style="text-align:center;margin-top:4px">Galvo field about ±30.6 mm, (0, 0) at the centre (X right, Y down). Drag edges / corners to resize, inside to move.<br>
+      <span style="color:var(--ok)">●</span> first pixel &nbsp; <span style="color:var(--bad)">●</span> last pixel &nbsp; <span style="color:var(--warn)">━</span> scan path (dashed = fly-back) &nbsp; faint lines = pixel rows</div>
+    <div class="est" id="scanEst"></div>
+    <div class="row">
+      <button class="primary" id="btnScan">Start scan</button>
+      <button class="stop" id="btnAbort" disabled>Abort</button>
+      <span class="small" id="scanMsg"></span>
+    </div>
+    <div class="progress"><div id="scanBar"></div></div>
+    <div class="small mono" id="scanStat">idle</div>
+    <div class="row">
+      <button id="btnBox" title="Slowly trace the scan area with the beam (about 93 mm/s) so you can see it while adjusting the corners">Bounding box</button>
+      <button id="btnBall" title="Just the Pong ball bouncing around the scan area, no paddles or score">Bouncing ball</button>
+      <button id="btnPong" title="Just for fun: Pong played with the galvo inside the scan area">Pong demo</button>
+      <span class="small" id="demoMsg"></span>
+    </div>
+  </section>
+
+  <section id="volScanSec">
+    <h2>3D scan</h2>
+    <div class="frm">
+      <label>Z start (µm)</label>
+      <span><input class="keep" id="z3a" type="number" step="any" value="0"> <button class="keep" id="z3aCur" title="Use the current Z position">current</button></span>
+      <label>Z end (µm)</label>
+      <span><input class="keep" id="z3b" type="number" step="any" value="4000"> <button class="keep" id="z3bCur" title="Use the current Z position">current</button></span>
+      <label>Frames (planes)</label>
+      <span><input class="keep" id="z3n" type="number" min="1" step="1" value="11"></span>
+      <label>Z spacing (µm)</label>
+      <span><input class="keep" id="z3sp" type="number" min="0.01" step="any" value="400"></span>
+      <label>Z settle (ms)</label>
+      <span><input class="keep" id="z3settle" type="number" min="0" step="10" value="100"> <span class="small">after each move</span></span>
+      <label>Afterwards</label>
+      <label><input class="keep" type="checkbox" id="z3ret" checked> return Z to start</label>
+    </div>
+    <div class="small" style="margin-top:8px">Every plane is acquired with the settings in the 2D scan box. With the beam option set, the beam is blocked while Z moves and opened at the start of each plane, so keep the start settle at least as long as the shutter takes to open. Z positions are in µm (rounded to whole motor steps of the calibration in the Z settings, 4 µm by default).</div>
+    <div class="est" id="volEst"></div>
+    <div class="row">
+      <button class="primary keep" id="btnVol">Start 3D scan</button>
+      <button class="stop keep" id="btnVolAbort" disabled>Abort</button>
+      <span class="small" id="volMsg"></span>
+    </div>
+    <div class="progress"><div id="volBar"></div></div>
+    <div class="small mono" id="volStat">idle</div>
+  </section>
+
+  <section id="imgSec" class="wide">
+    <h2>Image</h2>
+    <div class="imgwrap">
+      <div class="imgbox">
+        <canvas id="scanCanvas" width="256" height="256"></canvas>
+        <div class="small mono" id="hover" style="margin-top:6px;min-height:18px"></div>
+      </div>
+      <div class="imgctl">
+        <div class="frm">
+          <label>Channel</label><select class="keep" id="imgCh"><option value="0">CH0</option></select>
+          <label>Black (V)</label>
+          <span><input class="keep" id="bV" type="number" step="0.001" value="0" style="width:84px"> <span class="small mono" id="bC"></span></span>
+          <label></label><input class="keep" id="bR" type="range" min="0" max="3.3" step="0.0005" value="0">
+          <label>White (V)</label>
+          <span><input class="keep" id="wV" type="number" step="0.001" value="3.3" style="width:84px"> <span class="small mono" id="wC"></span></span>
+          <label></label><input class="keep" id="wR" type="range" min="0" max="3.3" step="0.0005" value="3.3">
+          <label>Auto</label>
+          <span><button class="keep" id="autoMM">min–max</button> <button class="keep" id="autoPct">1–99.5 %</button>
+            <label><input class="keep" type="checkbox" id="autoLive"> live</label></span>
+          <label>Colour</label>
+          <span><select class="keep" id="cmap"><option value="gray">Gray</option><option value="green">Green</option><option value="hot">Hot</option><option value="viridis">Viridis</option></select>
+            <label><input class="keep" type="checkbox" id="invert"> invert</label></span>
+          <label>View</label>
+          <span><label><input class="keep" type="checkbox" id="flipX"> flip X</label> <label><input class="keep" type="checkbox" id="flipY"> flip Y</label></span>
+          <label></label>
+          <span><label><input class="keep" type="checkbox" id="physAspect" checked> physical aspect</label></span>
+          <label>Odd-line shift</label>
+          <span><input class="keep" id="oddShift" type="number" step="1" value="0" style="width:64px"> <span class="small">px, zigzag only</span></span>
+        </div>
+        <canvas id="hist" width="320" height="90" style="margin-top:10px"></canvas>
+        <div class="row">
+          <button class="keep" id="btnSavePng">Save PNG</button>
+          <button class="keep" id="btnSaveRaw">Save raw + JSON</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="volSec" class="wide" style="display:none">
+    <h2>Volume viewer</h2>
+    <div class="imgwrap">
+      <div class="imgbox" style="flex:1 1 560px;max-width:820px">
+        <div class="ovgrid" id="ovGrid">
+          <div class="ov"><canvas id="ovXY"></canvas><span class="lbl">Axial (XY)</span></div>
+          <div class="ov"><canvas id="ovYZ"></canvas><span class="lbl">Sagittal (YZ)</span></div>
+          <div class="ov"><canvas id="ovXZ"></canvas><span class="lbl">Coronal (XZ)</span></div>
+        </div>
+        <div id="ovInfo" class="mono"></div>
+      </div>
+      <div class="imgctl">
+        <div class="frm">
+          <label>X slice</label><span class="rng"><input class="keep" id="vcx" type="range" min="0" max="0" value="0"><span class="mono" id="vcxv"></span></span>
+          <label>Y slice</label><span class="rng"><input class="keep" id="vcy" type="range" min="0" max="0" value="0"><span class="mono" id="vcyv"></span></span>
+          <label>Z slice</label><span class="rng"><input class="keep" id="vcz" type="range" min="0" max="0" value="0"><span class="mono" id="vczv"></span></span>
+          <label>Z stretch</label>
+          <span><input class="keep" id="vzs" type="number" min="0.1" step="any" placeholder="auto" style="width:72px"> <span class="small">display px per plane</span></span>
+          <label>Overlay</label>
+          <span><label><input class="keep" type="checkbox" id="vcross" checked> crosshairs</label></span>
+          <label>Levels</label>
+          <span><button class="keep" id="vAutoMM">min–max</button> <button class="keep" id="vAutoPct">1–99.5 %</button></span>
+        </div>
+        <div class="small" style="margin-top:8px">Click or drag in any view to move the slices; the mouse wheel steps through the slice normal to that view.
+          Black/white levels, colour map, channel, flips and physical aspect are shared with the Image box. Z = first plane at the top / left.</div>
+        <div class="row"><button class="keep" id="btnVolSave">Save volume (raw + JSON)</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide">
+    <details>
+      <summary>Link log</summary>
+      <div class="row mono" style="font-size:12px;color:var(--dim)">
+        <span id="info">no device info</span>
+      </div>
+      <div id="log" class="mono"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+'use strict';
+// ===================== Protocol (see PROTOCOL.md) =====================
+const SOF0 = 0xA5, SOF1 = 0x5A, MAX_PAYLOAD = 4096;
+const CMD = { PING:0x01, GET_INFO:0x02, BLANK:0x10, GALVO_SET:0x11, ADC_READ:0x20, ADC_STREAM:0x21, ADC_CONFIG:0x22,
+  Z_MOVE_REL:0x30, Z_MOVE_ABS:0x31, Z_STOP:0x32, Z_SET_POS:0x33, Z_CONFIG:0x34, Z_ENABLE:0x35, Z_JOG:0x36,
+  SCAN_SETUP:0x40, SCAN_START:0x41, SCAN_ABORT:0x42, DEMO:0x50 };
+const RSP = { PONG:0x81, INFO:0x82, STATUS:0x83, Z_CONFIG:0x84, ADC_SAMPLE:0x90,
+  SCAN_DATA:0xA0, SCAN_ACK:0xA1, SCAN_DONE:0xA2, ERROR:0xE0, TEXT:0xE1 };
+const ERR_NAMES = { 1:'bad length', 2:'unknown command', 3:'bad parameter', 4:'Z motor disabled', 5:'Z busy',
+                    6:'busy (scan running)', 7:'no scan set up' };
+
+function crc16(bytes, crc = 0xFFFF) {
+  for (const b of bytes) {
+    crc ^= b << 8;
+    for (let i = 0; i < 8; i++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+  }
+  return crc;
+}
+
+function buildPacket(type, payload = new Uint8Array(0)) {
+  const out = new Uint8Array(7 + payload.length);
+  out[0] = SOF0; out[1] = SOF1; out[2] = type; out[3] = payload.length & 255; out[4] = payload.length >> 8;
+  out.set(payload, 5);
+  const c = crc16(out.subarray(2, 5 + payload.length));
+  out[5 + payload.length] = c & 255; out[6 + payload.length] = c >> 8;
+  return out;
+}
+
+// Little-endian payload builder: pack('<i', 5) style via format string of u8,i8,u16,u32,i32
+function pack(fmt, ...vals) {
+  const sizes = { B:1, b:1, H:2, I:4, i:4 };
+  const total = [...fmt].reduce((s, f) => s + sizes[f], 0);
+  const dv = new DataView(new ArrayBuffer(total));
+  let o = 0;
+  [...fmt].forEach((f, k) => {
+    const v = vals[k];
+    if (f === 'B') dv.setUint8(o, v); else if (f === 'b') dv.setInt8(o, v);
+    else if (f === 'H') dv.setUint16(o, v, true); else if (f === 'I') dv.setUint32(o, v, true);
+    else dv.setInt32(o, v, true);
+    o += sizes[f];
+  });
+  return new Uint8Array(dv.buffer);
+}
+
+class PacketParser {
+  constructor(onPacket, onBadCrc) { this.buf = new Uint8Array(0); this.onPacket = onPacket; this.onBadCrc = onBadCrc; }
+  push(chunk) {
+    const nb = new Uint8Array(this.buf.length + chunk.length);
+    nb.set(this.buf); nb.set(chunk, this.buf.length);
+    this.buf = nb;
+    let pos = 0;
+    for (;;) {
+      while (pos + 1 < this.buf.length && !(this.buf[pos] === SOF0 && this.buf[pos + 1] === SOF1)) pos++;
+      if (pos + 7 > this.buf.length) break;
+      const len = this.buf[pos + 3] | (this.buf[pos + 4] << 8);
+      if (len > MAX_PAYLOAD) { pos++; continue; }
+      if (pos + 7 + len > this.buf.length) break;
+      const body = this.buf.subarray(pos + 2, pos + 5 + len);
+      const rx = this.buf[pos + 5 + len] | (this.buf[pos + 6 + len] << 8);
+      if (crc16(body) === rx) {
+        this.onPacket(this.buf[pos + 2], this.buf.slice(pos + 5, pos + 5 + len));
+        pos += 7 + len;
+      } else { this.onBadCrc && this.onBadCrc(); pos++; }
+    }
+    this.buf = this.buf.slice(pos);
+  }
+}
+
+// ===================== Serial link =====================
+const link = { port:null, writer:null, reader:null, parser:null, connected:false, sendChain:Promise.resolve() };
+const $ = id => document.getElementById(id);
+
+function log(msg) {
+  const el = $('log');
+  el.textContent += new Date().toLocaleTimeString() + '  ' + msg + '\n';
+  if (el.textContent.length > 20000) el.textContent = el.textContent.slice(-10000);
+  el.scrollTop = el.scrollHeight;
+}
+
+function send(type, payload) {
+  if (!link.connected) return Promise.resolve();
+  const pkt = buildPacket(type, payload);
+  link.sendChain = link.sendChain.then(() => link.writer.write(pkt)).catch(e => log('write error: ' + e.message));
+  return link.sendChain;
+}
+
+async function connect() {
+  try {
+    link.port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x16C0 }] });   // PJRC / Teensy
+    await link.port.open({ baudRate: 115200, bufferSize: 65536 });
+    await link.port.setSignals({ dataTerminalReady: true, requestToSend: true });   // Teensy `Serial` is true only with DTR
+  } catch (e) { log('connect failed: ' + e.message); return; }
+  link.writer = link.port.writable.getWriter();
+  link.parser = new PacketParser(handlePacket, () => log('bad CRC, resyncing'));
+  link.connected = true;
+  setConnected(true);
+  readLoop();
+  await send(CMD.GET_INFO);
+  await send(CMD.ADC_CONFIG, pack('B', +$('adcAvg').value));
+  await send(CMD.ADC_STREAM, pack('H', +$('adcRate').value));
+}
+
+async function readLoop() {
+  const port = link.port;
+  while (port.readable && link.connected) {
+    link.reader = port.readable.getReader();
+    try {
+      for (;;) {
+        const { value, done } = await link.reader.read();
+        if (done) break;
+        if (value) link.parser.push(value);
+      }
+    } catch (e) { log('read error: ' + e.message); }
+    finally { link.reader.releaseLock(); }
+  }
+  if (link.connected) await disconnect(true);
+}
+
+async function disconnect(lost = false) {
+  if (!link.port) return;
+  if (!lost) { try { await send(CMD.Z_STOP); await send(CMD.ADC_STREAM, pack('H', 0)); } catch (_) {} }
+  link.connected = false;
+  try { await link.reader?.cancel(); } catch (_) {}
+  try { link.writer?.releaseLock(); } catch (_) {}
+  try { await link.port.close(); } catch (_) {}
+  link.port = null;
+  setConnected(false);
+  log(lost ? 'connection lost' : 'disconnected');
+}
+
+function setConnected(c) {
+  $('connDot').classList.toggle('on', c);
+  $('connText').textContent = c ? 'Connected' : 'Disconnected';
+  $('btnConnect').textContent = c ? 'Disconnect' : 'Connect';
+  document.querySelectorAll('main button:not(.keep), main select:not(.keep):not(#adcCh), main input:not(.keep):not(#vref):not(#umStep):not(#adcCh)')
+    .forEach(el => { el.disabled = !c; });
+  if (!c) onLinkLost();
+  refreshScanUi();
+  if (!c) { $('adcBig').textContent = '—'; $('adcVolts').textContent = ''; $('zPos').textContent = '—'; $('zUm').textContent = ''; $('zTarget').textContent = '—'; }
+}
+
+// ===================== Incoming packets =====================
+const hist = [];          // [tSeconds, value] of the selected ADC channel
+let lastAdc = [], adcHz = 0, adcCount = 0, adcCountT = performance.now();
+let stat = { zPos:0, flags:0 };
+
+function handlePacket(type, p) {
+  const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
+  switch (type) {
+    case RSP.ADC_SAMPLE: {
+      const n = dv.getUint8(4);
+      lastAdc = [];
+      for (let i = 0; i < n; i++) lastAdc.push(dv.getUint16(5 + 2 * i, true));
+      if ($('adcCh').options.length !== n) {
+        $('adcCh').innerHTML = '';
+        for (let i = 0; i < n; i++) $('adcCh').add(new Option('CH' + i, i));
+      }
+      hist.push([performance.now() / 1000, lastAdc[+$('adcCh').value || 0]]);
+      adcCount++;
+      break;
+    }
+    case RSP.STATUS: {
+      stat = { ms: dv.getUint32(0, true), zPos: dv.getInt32(4, true), zTarget: dv.getInt32(8, true), flags: dv.getUint8(12),
+               gx: dv.getUint16(13, true), gy: dv.getUint16(15, true) };
+      renderStatus();
+      break;
+    }
+    case RSP.INFO:
+      $('info').textContent = `protocol v${dv.getUint8(0)}, firmware ${dv.getUint8(1)}.${dv.getUint8(2)}, ${dv.getUint8(3)} ADC ch, ` +
+        `${dv.getUint8(4)}-bit, avg ${dv.getUint8(5)}, CPU ${dv.getUint32(10, true) / 1e6} MHz`;
+      $('adcAvg').value = dv.getUint8(5);
+      if (p.length >= 22) {
+        info = { nAdc: dv.getUint8(3), scanMax: dv.getUint16(16, true), frameX10: dv.getUint16(18, true), convX10: dv.getUint16(20, true) };
+        $('info').textContent += `, XY2 frame ${(info.frameX10 / 10).toFixed(1)} µs, ADC conversion ${(info.convX10 / 10).toFixed(1)} µs`;
+        buildChannelUi();
+      }
+      log('INFO: ' + $('info').textContent);
+      break;
+    case RSP.SCAN_ACK:
+      if (pendingAck) { clearTimeout(pendingAck.timer); pendingAck.resolve({ total: dv.getUint32(0, true), estUs: dv.getUint32(4, true), minDwell: dv.getUint32(8, true), nch: dv.getUint8(12) }); pendingAck = null; }
+      break;
+    case RSP.SCAN_DATA: onScanData(p, dv); break;
+    case RSP.SCAN_DONE:
+      onScanDone({ frameId: dv.getUint16(0, true), status: dv.getUint8(2), pixels: dv.getUint32(3, true), elapsedUs: dv.getUint32(7, true), late: dv.getUint32(11, true) });
+      break;
+    case RSP.Z_CONFIG:
+      $('zSps').value = fix(st2um(dv.getUint32(0, true))); $('zAcc').value = fix(st2um(dv.getUint32(4, true)));
+      $('zLo').value = fix(st2um(dv.getInt32(8, true)));   $('zHi').value = fix(st2um(dv.getInt32(12, true)));
+      break;
+    case RSP.ERROR:
+      log(`firmware error for cmd 0x${dv.getUint8(0).toString(16)}: ${ERR_NAMES[dv.getUint8(1)] || dv.getUint8(1)}`);
+      onFirmwareError(dv.getUint8(0), ERR_NAMES[dv.getUint8(1)] || ('code ' + dv.getUint8(1)));
+      break;
+    case RSP.TEXT: log('fw: ' + new TextDecoder().decode(p)); break;
+    case RSP.PONG: log('pong'); break;
+    default: log('unknown packet 0x' + type.toString(16) + ' len ' + p.length);
+  }
+}
+
+// ===================== Rendering =====================
+// In-plane calibration: 15000 galvo counts = 14 mm; the UI origin (0, 0) is the centre of the galvo field (count 32768).
+const MM_PER_COUNT = 14 / 15000, GCENTER = 32768;
+const c2mm = c => (c - GCENTER) * MM_PER_COUNT;
+const mm2c = mm => Math.round(GCENTER + mm / MM_PER_COUNT);
+const fmm = mm => (+mm.toFixed(4)).toLocaleString(undefined, { maximumFractionDigits: 4 });   // display
+const fixmm = mm => String(+mm.toFixed(5));                                                     // values written into input boxes
+const umPerStep = () => parseFloat($('umStep').value) || 4;
+const um2st = u => Math.round(u / umPerStep());                       // µm -> motor steps (the wire protocol is in steps)
+const st2um = st => st * umPerStep();
+const fmtUmv = u => u.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+function renderStatus() {
+  const f = stat.flags;
+  $('zPos').textContent = fmtUmv(st2um(stat.zPos)) + ' µm';
+  $('zUm').textContent = '(' + stat.zPos.toLocaleString() + ' steps)';
+  $('zTarget').textContent = fmtUmv(st2um(stat.zTarget)) + ' µm';
+  const mv = $('zMoving'); mv.textContent = (f & 1) ? 'moving' : 'idle'; mv.classList.toggle('on', !!(f & 1));
+  const lim = $('zLimit'); lim.style.display = (f & 48) ? '' : 'none'; lim.textContent = (f & 16) ? 'at − limit' : 'at + limit';
+  $('btnBlank').textContent = (f & 2) ? 'Beam: BLOCKED (click to open)' : 'Beam: OPEN (click to block)';
+  $('btnBlank').classList.toggle('stop', !(f & 2));
+  if (document.activeElement !== $('zEn')) $('zEn').checked = !!(f & 4);
+  const dm = (f & 64) ? ((f & 128) ? 2 : 1) : 0;         // demo mode reported by the firmware
+  if (dm !== demoMode && !(dm === 2 && demoMode === 3) && Date.now() - demoCmdAt > 600) { demoMode = dm; refreshScanUi(); }
+}
+
+const ctx = $('chart').getContext('2d');
+function drawLoop(now) {
+  // ADC numbers + rate
+  if (lastAdc.length && link.connected) {
+    const v = lastAdc[+$('adcCh').value || 0], vref = parseFloat($('vref').value) || 3.3;
+    $('adcBig').textContent = v;
+    $('adcVolts').textContent = (v / 65535 * vref).toFixed(4) + ' V';
+    $('adcBar').style.width = (v / 655.35) + '%';
+  }
+  if (now - adcCountT > 1000) { adcHz = adcCount * 1000 / (now - adcCountT); adcCount = 0; adcCountT = now; }
+
+  // strip chart, last 10 s, auto-range
+  const W = $('chart').width, H = $('chart').height, span = 10, t1 = now / 1000, t0 = t1 - span;
+  while (hist.length && hist[0][0] < t0) hist.shift();
+  ctx.clearRect(0, 0, W, H);
+  if (hist.length > 1) {
+    let lo = Infinity, hi = -Infinity;
+    for (const [, v] of hist) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi - lo < 64) { const m = (hi + lo) / 2; lo = m - 32; hi = m + 32; }
+    ctx.strokeStyle = '#4cc2ff'; ctx.lineWidth = 1.5; ctx.beginPath();
+    hist.forEach(([t, v], i) => {
+      const x = (t - t0) / span * W, y = H - 4 - (v - lo) / (hi - lo) * (H - 8);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = '#8b95a3'; ctx.font = '11px system-ui';
+    ctx.fillText(Math.round(hi), 4, 12); ctx.fillText(Math.round(lo), 4, H - 4);
+    ctx.fillText(adcHz.toFixed(0) + ' samples/s', W - 90, 12);
+  }
+  requestAnimationFrame(drawLoop);
+}
+
+// ===================== Controls =====================
+$('btnConnect').onclick = () => link.connected ? disconnect() : connect();
+$('adcRate').onchange = () => send(CMD.ADC_STREAM, pack('H', +$('adcRate').value));
+$('adcAvg').onchange = () => send(CMD.ADC_CONFIG, pack('B', +$('adcAvg').value));
+
+const stepSize = () => Math.max(1, um2st(+$('stepSize').value));
+$('stepUp').onclick   = () => send(CMD.Z_MOVE_REL, pack('i',  stepSize()));
+$('stepDown').onclick = () => send(CMD.Z_MOVE_REL, pack('i', -stepSize()));
+$('btnGoto').onclick  = () => send(CMD.Z_MOVE_ABS, pack('i', um2st(+$('zGoto').value) | 0));
+$('btnZStop').onclick = () => send(CMD.Z_STOP);
+$('btnZero').onclick  = () => send(CMD.Z_SET_POS, pack('i', 0));
+$('zEn').onchange     = () => send(CMD.Z_ENABLE, pack('B', $('zEn').checked ? 1 : 0));
+$('btnZCfg').onclick  = () => send(CMD.Z_CONFIG, pack('IIii', Math.max(1, um2st(+$('zSps').value)), Math.max(1, um2st(+$('zAcc').value)), um2st(+$('zLo').value) | 0, um2st(+$('zHi').value) | 0));
+
+// Hold-to-jog: run toward the soft limit while the button is held, stop on release.
+function holdJog(btn, dir) {
+  let held = false;
+  const end = () => { if (held) { held = false; send(CMD.Z_JOG, pack('b', 0)); } };
+  btn.addEventListener('pointerdown', e => { btn.setPointerCapture(e.pointerId); held = true; send(CMD.Z_JOG, pack('b', dir)); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => btn.addEventListener(ev, end));
+  window.addEventListener('blur', end);
+}
+holdJog($('jogUp'), 1); holdJog($('jogDown'), -1);
+
+// Keyboard: PageUp/PageDown = single step
+window.addEventListener('keydown', e => {
+  if (!link.connected || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) || e.repeat) return;
+  if (e.key === 'PageUp') $('stepUp').click(); else if (e.key === 'PageDown') $('stepDown').click();
+  else if (e.key === 'Escape') $('btnZStop').click();
+});
+
+$('btnBlank').onclick = () => send(CMD.BLANK, pack('B', (stat.flags & 2) ? 0 : 1));
+let galvoTimer = null;
+function sendGalvo() {
+  $('gxv').textContent = (+$('gx').value).toFixed(3); $('gyv').textContent = (+$('gy').value).toFixed(3);
+  if (galvoTimer) return;                       // rate-limit slider drags to ~50 Hz
+  galvoTimer = setTimeout(() => { galvoTimer = null; send(CMD.GALVO_SET, pack('HH', Math.min(65535, Math.max(0, mm2c(+$('gx').value))), Math.min(65535, Math.max(0, mm2c(+$('gy').value))))); }, 20);
+}
+$('gx').oninput = sendGalvo; $('gy').oninput = sendGalvo;
+$('btnCenter').onclick = () => { $('gx').value = $('gy').value = 0; sendGalvo(); };
+
+// µm-per-step persists in the browser (best effort)
+try { const u = localStorage.getItem('umStep4'); if (u) $('umStep').value = u; } catch (_) {}
+$('umStep').onchange = () => { try { localStorage.setItem('umStep4', $('umStep').value); } catch (_) {} renderStatus(); };
+
+// ===================== 2D scan =====================
+// Pixel order (must match firmware): fast axis X (pattern bit1 = 0) or Y; zigzag (bit0) reverses odd lines.
+let info = { nAdc: 1, scanMax: 4096, frameX10: 105, convX10: 250 };   // refreshed from the INFO packet
+let scan = null, frameCounter = 0, pendingAck = null;
+const BG = 0xFF1A1A1A;
+
+const popcount = n => { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; };
+const minDwellUs = nch => Math.ceil(nch * (info.convX10 + 15) / 10) + 1;   // same formula as firmware: nch x (conversion + 1.5 us) + 1 us
+function fmtTime(us) {
+  const s = us / 1e6;
+  if (s < 1) return (us / 1000).toFixed(1) + ' ms';
+  if (s < 120) return s.toFixed(1) + ' s';
+  return Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s';
+}
+
+function buildChannelUi() {
+  const box = $('chBoxes'), prev = new Set([...box.querySelectorAll('input:checked')].map(i => +i.dataset.ch));
+  if (box.children.length === info.nAdc) return;
+  box.innerHTML = '';
+  for (let i = 0; i < info.nAdc; i++) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input class="keep" type="checkbox" data-ch="${i}" ${(prev.has(i) || i === 0) ? 'checked' : ''}> CH${i} `;
+    l.firstChild.addEventListener('change', updateEstimate);
+    box.appendChild(l);
+  }
+}
+
+// ---- parameters <-> UI ----
+const $n = id => parseFloat($(id).value) || 0;
+const clampi = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v)));
+function spans() { return [Math.abs($n('sx1') - $n('sx0')), Math.abs($n('sy1') - $n('sy0'))]; }
+const fix = v => String(+v.toFixed(3));
+const cN = id => mm2c($n(id));                       // position field (mm) -> galvo counts
+const setC = (id, c) => { $(id).value = fixmm(c2mm(c)); };
+
+function pixelsFromSpacing(axis) {                 // keeps the spacing, derives the pixel count
+  const span = spans()[axis], sp = Math.max(0.0001, $n(axis ? 'sdy' : 'sdx'));
+  $(axis ? 'sny' : 'snx').value = clampi(span / sp + 1, 1, info.scanMax);
+}
+function spacingFromPixels(axis) {
+  const span = spans()[axis], n = $n(axis ? 'sny' : 'snx');
+  if (n > 1) $(axis ? 'sdy' : 'sdx').value = fixmm(span / (n - 1));
+}
+function onSpacing(axis) {
+  if ($('ssq').checked) $(axis ? 'sdx' : 'sdy').value = $(axis ? 'sdy' : 'sdx').value;
+  pixelsFromSpacing(0); pixelsFromSpacing(1); updateEstimate();
+}
+function onPixels(axis) {
+  spacingFromPixels(axis);
+  if ($('ssq').checked) { $(axis ? 'sdx' : 'sdy').value = $(axis ? 'sdy' : 'sdx').value; pixelsFromSpacing(1 - axis); }
+  updateEstimate();
+}
+['sx0', 'sy0', 'sx1', 'sy1'].forEach(id => $(id).addEventListener('input', () => { pixelsFromSpacing(0); pixelsFromSpacing(1); updateEstimate(); }));
+$('sdx').addEventListener('input', () => onSpacing(0)); $('sdy').addEventListener('input', () => onSpacing(1));
+$('snx').addEventListener('input', () => onPixels(0));  $('sny').addEventListener('input', () => onPixels(1));
+['sdwell', 'sline', 'sstart', 'spattern', 'sblank'].forEach(id => $(id).addEventListener('input', updateEstimate));
+$('ssq').addEventListener('change', () => onSpacing(0));
+
+function readCfg() {
+  let chmask = 0;
+  $('chBoxes').querySelectorAll('input').forEach(cb => { if (cb.checked) chmask |= 1 << +cb.dataset.ch; });
+  return {
+    x0: clampi(cN('sx0'), 0, 65535), y0: clampi(cN('sy0'), 0, 65535), x1: clampi(cN('sx1'), 0, 65535), y1: clampi(cN('sy1'), 0, 65535),
+    nx: clampi($n('snx'), 1, info.scanMax), ny: clampi($n('sny'), 1, info.scanMax),
+    dwell: clampi($n('sdwell'), 1, 1e7), lineSettle: clampi($n('sline'), 0, 1e7), startSettle: clampi($n('sstart'), 0, 1e7),
+    pattern: +$('spattern').value, chmask, autoBlank: $('sblank').checked,
+  };
+}
+function estimateUs(c) {
+  const fastX = !(c.pattern & 2), zig = c.pattern & 1, nslow = fastX ? c.ny : c.nx;
+  return c.nx * c.ny * c.dwell + c.startSettle + Math.max(0, nslow - 1) * c.lineSettle;
+}
+
+let cfgValid = false;
+function updateEstimate() {
+  const c = readCfg(), nch = popcount(c.chmask), N = c.nx * c.ny, us = estimateUs(c), warn = [], errs = [];
+  const sx = c.nx > 1 ? Math.abs(c.x1 - c.x0) / (c.nx - 1) : 0, sy = c.ny > 1 ? Math.abs(c.y1 - c.y0) / (c.ny - 1) : 0;
+  if (!nch) errs.push('select at least one channel');
+  if (nch && c.dwell < minDwellUs(nch)) errs.push(`dwell below the minimum of ${minDwellUs(nch)} µs for ${nch} channel(s)`);
+  if (N > 16e6) errs.push('more than 16 M pixels');
+  if ((sx && sx < 1) || (sy && sy < 1)) warn.push('spacing is below 1 galvo count (0.93 µm; the galvo cannot resolve it, pixels will repeat)');
+  const rate = N / (us / 1e6) * 2 * nch;
+  if (rate > 600e3) warn.push('data rate above ~600 kB/s; USB may fall behind');
+  if (c.pattern & 1 && !c.lineSettle) warn.push('zigzag with no settle: lines turn around with no pause (set the odd-line shift to align)');
+  if (!(c.pattern & 1) && c.lineSettle < 200) warn.push('raster fly-back needs a line settle of at least a few hundred µs for the galvo to return');
+  $('scanEst').innerHTML =
+    `<b>${c.nx} × ${c.ny}</b> = ${N.toLocaleString()} pixels, spacing ${fmm(sx * MM_PER_COUNT)} × ${fmm(sy * MM_PER_COUNT)} mm, field ${fmm(Math.abs(c.x1 - c.x0) * MM_PER_COUNT)} × ${fmm(Math.abs(c.y1 - c.y0) * MM_PER_COUNT)} mm<br>` +
+    `Plane time <b>≈ ${fmtTime(us)}</b> &nbsp; (${(1e3 / c.dwell).toFixed(1)} kpix/s peak, ${(N * 2 * nch / 1e6).toFixed(2)} MB)` +
+    errs.map(e => `<br><span class="err">⚠ ${e}</span>`).join('') + warn.map(e => `<br><span class="warn">⚠ ${e}</span>`).join('');
+  cfgValid = errs.length === 0;
+  update3D();                                  // also refreshes the buttons
+  drawScanMap();
+}
+
+// ---- demo modes: bounding box and Pong (firmware-driven, beam open while on) ----
+let demoMode = 0, demoCmdAt = 0, demoTimer = null;     // 0 off, 1 bounding box, 2 pong, 3 ball only
+function sendDemo(mode) {
+  const c = readCfg();
+  demoCmdAt = Date.now();
+  send(CMD.DEMO, pack('BHHHH', mode, c.x0, c.y0, c.x1, c.y1));
+}
+function setDemo(mode) {
+  demoMode = demoMode === mode ? 0 : mode;
+  sendDemo(demoMode);
+  $('demoMsg').textContent = demoMode === 1 ? 'tracing the scan area, beam open' : demoMode === 2 ? 'Pong! score is in the log' : demoMode === 3 ? 'ball bouncing in the scan area' : '';
+  refreshScanUi();
+}
+$('btnBox').onclick = () => setDemo(1);
+$('btnPong').onclick = () => setDemo(2);
+$('btnBall').onclick = () => setDemo(3);
+['sx0', 'sy0', 'sx1', 'sy1'].forEach(id => $(id).addEventListener('input', () => {   // follow corner edits live
+  if (!demoMode || demoTimer) return;
+  demoTimer = setTimeout(() => { demoTimer = null; if (demoMode) sendDemo(demoMode); }, 150);
+}));
+
+function refreshScanUi() {
+  const running = busy();
+  $('btnBox').classList.toggle('toggled', demoMode === 1);
+  $('btnPong').classList.toggle('toggled', demoMode === 2);
+  $('btnBall').classList.toggle('toggled', demoMode === 3);
+  $('btnBall').textContent = demoMode === 3 ? 'Bouncing ball: ON' : 'Bouncing ball';
+  $('btnBox').textContent = demoMode === 1 ? 'Bounding box: ON' : 'Bounding box';
+  $('btnPong').textContent = demoMode === 2 ? 'Pong demo: ON' : 'Pong demo';
+  $('btnBox').disabled = $('btnPong').disabled = $('btnBall').disabled = !link.connected || running;
+  $('btnScan').disabled = !link.connected || running || demoMode || !cfgValid;
+  $('btnAbort').disabled = !link.connected || !running;
+  $('btnVol').disabled = !link.connected || running || demoMode || !cfgValid || !vol3Valid;
+  $('btnVolAbort').disabled = !link.connected || !vol3Running;
+  $('z3aCur').disabled = $('z3bCur').disabled = !link.connected || running;
+  // the scan owns galvo / ADC / beam while it runs; only Z stop stays live
+  ['jogUp', 'jogDown', 'stepUp', 'stepDown', 'btnGoto', 'btnZero', 'zEn', 'btnZCfg', 'btnBlank', 'btnCenter', 'gx', 'gy', 'adcRate', 'adcAvg']
+    .forEach(id => { $(id).disabled = !link.connected || running; });
+  ['btnBlank', 'btnCenter', 'gx', 'gy'].forEach(id => { $(id).disabled = !link.connected || running || demoMode; });   // the demo owns galvo and beam
+}
+
+// ---- running a scan ----
+const scanMsg = t => { $('scanMsg').textContent = t || ''; };
+
+function sendSetup(c) {
+  const payload = pack('BBBBHHHHHHIII', c.pattern, c.chmask, c.autoBlank ? 1 : 0, 0, c.x0, c.y0, c.x1, c.y1, c.nx, c.ny, c.dwell, c.lineSettle, c.startSettle);
+  return new Promise((resolve, reject) => {
+    pendingAck = { resolve, reject, timer: setTimeout(() => { pendingAck = null; reject(new Error('no reply from firmware')); }, 2000) };
+    send(CMD.SCAN_SETUP, payload);
+  });
+}
+
+// Runs one plane: setup, start, and resolves with the scan object at SCAN_DONE (status in scan.state).
+// Resolves null if shouldAbort() turned true while the setup was in flight. Rejects on setup/start failure or link loss.
+async function beginScan(c, shouldAbort) {
+  let ack;
+  try { ack = await sendSetup(c); } catch (e) { throw new Error('setup failed: ' + e.message); }
+  if (shouldAbort && shouldAbort()) return null;
+  frameCounter = (frameCounter + 1) & 0xFFFF;
+  const s = scan = newScan(c, frameCounter, ack);
+  const done = new Promise((resolve, reject) => { s.finish = resolve; s.fail = reject; });
+  s.running = true; s.t0 = performance.now();
+  refreshScanUi();
+  scanMsg('scanning…');
+  send(CMD.SCAN_START, pack('H', s.frameId));
+  return done;
+}
+async function startScan() {
+  if (!link.connected || busy()) return;
+  scanMsg('sending setup…');
+  try { await beginScan(readCfg()); } catch (e) { scanMsg(e.message); }
+}
+$('btnScan').onclick = startScan;
+$('btnAbort').onclick = () => { if (vol3Running) abortVolume(); else { send(CMD.SCAN_ABORT); scanMsg('aborting…'); } };
+
+function onFirmwareError(cmd, text) {
+  if (cmd === CMD.DEMO) { demoMode = 0; $('demoMsg').textContent = 'demo refused: ' + text; refreshScanUi(); return; }
+  if (cmd === CMD.SCAN_SETUP && pendingAck) { clearTimeout(pendingAck.timer); pendingAck.reject(new Error(text)); pendingAck = null; }
+  else if (cmd === CMD.SCAN_START && scan && scan.running) {
+    scan.running = false; refreshScanUi();
+    if (scan.fail) scan.fail(new Error('start failed: ' + text)); else scanMsg('start failed: ' + text);
+  }
+  else if (cmd === CMD.Z_MOVE_ABS && vol3Running) vol.zErr = text;
+}
+function onLinkLost() {
+  demoMode = 0; $('demoMsg').textContent = '';
+  if (pendingAck) { clearTimeout(pendingAck.timer); pendingAck.reject(new Error('disconnected')); pendingAck = null; }
+  if (vol3Running) vol.abortReq = true;
+  if (scan && scan.running) {
+    scan.running = false; scan.state = 'link lost'; scanMsg('link lost during scan');
+    if (scan.fail) scan.fail(new Error('link lost during scan'));
+  }
+}
+
+function newScan(cfg, frameId, ack) {
+  const fastX = !(cfg.pattern & 2), N = cfg.nx * cfg.ny;
+  const chIdx = []; for (let i = 0; i < 8; i++) if (cfg.chmask >> i & 1) chIdx.push(i);
+  const s = {
+    cfg, frameId, N, fastX, zig: !!(cfg.pattern & 1), nfast: fastX ? cfg.nx : cfg.ny, nch: chIdx.length, chIdx,
+    seq: chIdx.map(() => new Uint16Array(N)),     // values in acquisition order
+    disp: chIdx.map(() => new Uint16Array(N)),    // values at image positions (odd-line shift applied)
+    mask: new Uint8Array(N), next: 0, dropped: 0, running: false, state: '', estUs: ack.estUs, t0: 0, done: null, dirty: null,
+  };
+  const cv = $('scanCanvas');
+  cv.width = cfg.nx; cv.height = cfg.ny;
+  ctx2 = cv.getContext('2d');
+  s.imageData = ctx2.createImageData(cfg.nx, cfg.ny);
+  s.img32 = new Uint32Array(s.imageData.data.buffer);
+  s.img32.fill(BG);
+  s.dirty = [0, 0, cfg.nx, cfg.ny];
+  const sel = $('imgCh'), prevCh = +sel.value || 0; sel.innerHTML = '';
+  chIdx.forEach((c, i) => sel.add(new Option('CH' + c, i)));
+  if (prevCh < chIdx.length) sel.value = prevCh;
+  applyView(s);
+  return s;
+}
+let ctx2 = null;
+
+function mapIndex(s, k, shift) {
+  const line = (k / s.nfast) | 0;
+  let pos = k - line * s.nfast;
+  if (s.zig && (line & 1)) { pos = s.nfast - 1 - pos + shift; if (pos < 0 || pos >= s.nfast) return -1; }
+  return s.fastX ? line * s.cfg.nx + pos : pos * s.cfg.nx + line;
+}
+const selCh = () => Math.min(+$('imgCh').value || 0, scan ? scan.nch - 1 : 0);
+
+function onScanData(p, dv) {
+  const s = scan;
+  const fid = dv.getUint16(0, true), start = dv.getUint32(2, true);
+  if (!s || fid !== s.frameId) return;
+  const nvals = (p.length - 6) >> 1, npix = Math.floor(nvals / s.nch);
+  const vals = new Uint16Array(p.buffer, p.byteOffset + 6, nvals);
+  if (start > s.next) { s.dropped += start - s.next; log(`scan: ${start - s.next} pixels missing before #${start}`); }
+  else if (start < s.next) { log(`scan: out-of-order packet at #${start}, ignored`); return; }
+  const shift = Math.round($n('oddShift')), sel = selCh(), nx = s.cfg.nx;
+  const lv = (vol3Running && vol && vol.cfg === s.cfg) ? vol : null;     // 3D scan: also write into the volume
+  let [dx0, dy0, dx1, dy1] = s.dirty ? [s.dirty[0], s.dirty[1], s.dirty[0] + s.dirty[2], s.dirty[1] + s.dirty[3]] : [nx, s.cfg.ny, 0, 0];
+  for (let j = 0; j < npix; j++) {
+    const k = start + j;
+    if (k >= s.N) break;
+    for (let c = 0; c < s.nch; c++) s.seq[c][k] = vals[j * s.nch + c];
+    const idx = mapIndex(s, k, shift);
+    if (idx < 0) continue;
+    for (let c = 0; c < s.nch; c++) s.disp[c][idx] = s.seq[c][k];
+    if (lv) for (let c = 0; c < s.nch; c++) lv.data[c][lv.base + idx] = s.seq[c][k];
+    s.mask[idx] = 1;
+    s.img32[idx] = lut[s.disp[sel][idx]];
+    const x = idx % nx, y = (idx / nx) | 0;
+    if (x < dx0) dx0 = x; if (x >= dx1) dx1 = x + 1; if (y < dy0) dy0 = y; if (y >= dy1) dy1 = y + 1;
+  }
+  s.dirty = [dx0, dy0, Math.max(0, dx1 - dx0), Math.max(0, dy1 - dy0)];
+  s.next = start + npix;
+  if (lv) { lv.ver++; orthoData = true; }
+}
+
+function onScanDone(d) {
+  if (!scan || d.frameId !== scan.frameId) return;
+  scan.running = false; scan.done = d;
+  scan.state = d.status ? 'aborted' : 'complete';
+  const missing = scan.N - scan.next;
+  scanMsg(`${scan.state}: ${d.pixels.toLocaleString()} px in ${fmtTime(d.elapsedUs)}` + (d.late ? `, ${d.late} late/lost (galvo frames or ADC samples)` : '') +
+          (scan.dropped ? `, ${scan.dropped} lost` : ''));
+  log(`SCAN_DONE frame ${d.frameId} status ${d.status} pixels ${d.pixels} elapsed ${d.elapsedUs} us late ${d.late} (missing ${missing})`);
+  if ($('autoLive').checked) autoScale(false);
+  refreshScanUi();
+  if (scan.finish) scan.finish(scan);
+}
+
+// ---- scaling / colour ----
+const lut = new Uint32Array(65536);
+let black = 0, white = 65535;
+const CMAPS = {
+  gray:    [[0, 0, 0], [255, 255, 255]],
+  green:   [[0, 0, 0], [0, 190, 0], [210, 255, 210]],
+  hot:     [[0, 0, 0], [200, 0, 0], [255, 180, 0], [255, 255, 255]],
+  viridis: [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]],
+};
+function palette(name) {
+  const st = CMAPS[name], pal = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const f = i / 255 * (st.length - 1), j = Math.min(st.length - 2, Math.floor(f)), t = f - j;
+    const r = st[j][0] + (st[j + 1][0] - st[j][0]) * t, g = st[j][1] + (st[j + 1][1] - st[j][1]) * t, b = st[j][2] + (st[j + 1][2] - st[j][2]) * t;
+    pal[i] = (255 << 24) | (Math.round(b) << 16) | (Math.round(g) << 8) | Math.round(r);
+  }
+  return pal;
+}
+function buildLut() {
+  const pal = palette($('cmap').value), inv = $('invert').checked, span = Math.max(1, white - black);
+  for (let v = 0; v < 65536; v++) {
+    let t = (v - black) / span; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    lut[v] = pal[Math.round((inv ? 1 - t : t) * 255)];
+  }
+  lutVer++;
+}
+const vref = () => parseFloat($('vref').value) || 3.3;
+const cnt2v = c => c / 65535 * vref(), v2cnt = v => Math.round(Math.min(65535, Math.max(0, v / vref() * 65535)));
+function syncLevelUi() {
+  const vr = vref();
+  for (const id of ['bR', 'wR']) { $(id).max = vr; }
+  $('bV').value = cnt2v(black).toFixed(3); $('wV').value = cnt2v(white).toFixed(3);
+  $('bR').value = cnt2v(black); $('wR').value = cnt2v(white);
+  $('bC').textContent = black; $('wC').textContent = white;
+}
+function rerender() {
+  buildLut();
+  orthoDirty = true;
+  if (!scan) return;
+  const sel = selCh(), d = scan.disp[sel], m = scan.mask, img = scan.img32;
+  for (let i = 0; i < scan.N; i++) img[i] = m[i] ? lut[d[i]] : BG;
+  scan.dirty = [0, 0, scan.cfg.nx, scan.cfg.ny];
+}
+function setLevels(b, w) {
+  black = Math.max(0, Math.min(65534, Math.round(b))); white = Math.max(black + 1, Math.min(65535, Math.round(w)));
+  syncLevelUi(); rerender();
+}
+$('bV').addEventListener('input', () => setLevels(v2cnt($n('bV')), white));
+$('wV').addEventListener('input', () => setLevels(black, v2cnt($n('wV'))));
+$('bR').addEventListener('input', () => setLevels(v2cnt(+$('bR').value), white));
+$('wR').addEventListener('input', () => setLevels(black, v2cnt(+$('wR').value)));
+$('vref').addEventListener('input', syncLevelUi);
+$('cmap').addEventListener('change', rerender); $('invert').addEventListener('change', rerender);
+$('imgCh').addEventListener('change', rerender);
+
+function autoScale(pct) {
+  if (!scan || !scan.next) return;
+  autoLevels(scan.seq[selCh()], scan.next, pct);
+}
+function autoLevels(d, n, pct) {                 // sets black/white from the first n values of d
+  let lo = 65535, hi = 0;
+  for (let i = 0; i < n; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (pct && hi > lo) {
+    const B = 2048, h = new Uint32Array(B), sc = (B - 1) / (hi - lo);
+    for (let i = 0; i < n; i++) h[((d[i] - lo) * sc) | 0]++;
+    let acc = 0, a = 0, b = B - 1;
+    for (let i = 0; i < B; i++) { acc += h[i]; if (acc >= n * 0.01) { a = i; break; } }
+    acc = 0;
+    for (let i = 0; i < B; i++) { acc += h[i]; if (acc >= n * 0.995) { b = i; break; } }
+    hi = lo + b / sc; lo = lo + a / sc;
+  }
+  setLevels(lo, hi <= lo ? lo + 1 : hi);
+}
+$('autoMM').onclick = () => autoScale(false);
+$('autoPct').onclick = () => autoScale(true);
+
+// ---- view ----
+function applyView(s = scan) {
+  const cv = $('scanCanvas');
+  let w = cv.width, h = cv.height;
+  if (s && $('physAspect').checked) {
+    const dx = Math.abs(s.cfg.x1 - s.cfg.x0), dy = Math.abs(s.cfg.y1 - s.cfg.y0);
+    if (dx > 0 && dy > 0) { w = dx; h = dy; }
+  }
+  cv.style.aspectRatio = `${w} / ${h}`;
+  cv.style.transform = `scale(${$('flipX').checked ? -1 : 1}, ${$('flipY').checked ? -1 : 1})`;
+  cv.style.imageRendering = cv.width < 300 ? 'pixelated' : 'auto';
+}
+['flipX', 'flipY', 'physAspect'].forEach(id => $(id).addEventListener('change', () => applyView()));
+$('oddShift').addEventListener('input', () => {
+  if (!scan) return;
+  const shift = Math.round($n('oddShift'));
+  for (const d of scan.disp) d.fill(0);
+  scan.mask.fill(0);
+  for (let k = 0; k < scan.next; k++) {
+    const idx = mapIndex(scan, k, shift);
+    if (idx < 0) continue;
+    for (let c = 0; c < scan.nch; c++) scan.disp[c][idx] = scan.seq[c][k];
+    scan.mask[idx] = 1;
+  }
+  rerender();
+});
+
+$('scanCanvas').addEventListener('mousemove', e => {
+  if (!scan) return;
+  const r = e.target.getBoundingClientRect(), nx = scan.cfg.nx, ny = scan.cfg.ny;
+  let fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  if ($('flipX').checked) fx = 1 - fx;
+  if ($('flipY').checked) fy = 1 - fy;
+  const ix = Math.min(nx - 1, Math.max(0, Math.floor(fx * nx))), iy = Math.min(ny - 1, Math.max(0, Math.floor(fy * ny))), idx = iy * nx + ix;
+  const c = scan.cfg, gx = nx > 1 ? Math.round(c.x0 + (c.x1 - c.x0) * ix / (nx - 1)) : c.x0, gy = ny > 1 ? Math.round(c.y0 + (c.y1 - c.y0) * iy / (ny - 1)) : c.y0;
+  const v = scan.disp[selCh()][idx];
+  $('hover').textContent = `px (${ix}, ${iy})  (${fmm(c2mm(gx))}, ${fmm(c2mm(gy))}) mm  ` + (scan.mask[idx] ? `${v}  ${cnt2v(v).toFixed(4)} V` : 'no data');
+});
+$('scanCanvas').addEventListener('mouseleave', () => { $('hover').textContent = ''; });
+
+// ---- histogram + progress (animation loop) ----
+const hctx = $('hist').getContext('2d');
+let lastHist = 0;
+function drawHistogram() {
+  const W = $('hist').width, H = $('hist').height;
+  hctx.clearRect(0, 0, W, H);
+  if (!scan || !scan.next) return;
+  const d = scan.seq[selCh()], n = scan.next;
+  let lo = 65535, hi = 0;
+  for (let i = 0; i < n; i++) { const v = d[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (hi <= lo) hi = lo + 1;
+  const B = 128, h = new Uint32Array(B), sc = (B - 1) / (hi - lo);
+  for (let i = 0; i < n; i++) h[((d[i] - lo) * sc) | 0]++;
+  const mx = Math.log(1 + Math.max(...h));
+  hctx.fillStyle = '#4cc2ff';
+  for (let i = 0; i < B; i++) { const bh = Math.log(1 + h[i]) / mx * (H - 16); hctx.fillRect(i * W / B, H - 14 - bh, Math.max(1, W / B - 1), bh); }
+  hctx.strokeStyle = '#fbbf24'; hctx.lineWidth = 1.5;
+  for (const v of [black, white]) {
+    const x = Math.min(W - 1, Math.max(1, (v - lo) / (hi - lo) * W));
+    hctx.beginPath(); hctx.moveTo(x, 0); hctx.lineTo(x, H - 14); hctx.stroke();
+  }
+  hctx.fillStyle = '#8b95a3'; hctx.font = '11px system-ui';
+  hctx.fillText(lo + '  (' + cnt2v(lo).toFixed(3) + ' V)', 2, H - 2);
+  hctx.textAlign = 'right'; hctx.fillText(hi + '  (' + cnt2v(hi).toFixed(3) + ' V)', W - 2, H - 2); hctx.textAlign = 'left';
+}
+function scanFrame(now) {
+  if (!scan) return;
+  if (scan.dirty && scan.dirty[2] > 0 && scan.dirty[3] > 0) {
+    const [x, y, w, h] = scan.dirty;
+    ctx2.putImageData(scan.imageData, 0, 0, x, y, w, h);
+    scan.dirty = null;
+  }
+  if (scan.running && now - lastMap > 100) { lastMap = now; drawScanMap(); }
+  const frac = scan.next / scan.N, el = (scan.running ? now - scan.t0 : (scan.done ? scan.done.elapsedUs / 1000 : 0)) * 1000;
+  $('scanBar').style.width = (frac * 100).toFixed(1) + '%';
+  $('scanStat').textContent = `frame ${scan.frameId} · ${scan.state || (scan.running ? 'running' : '')} · ${scan.next.toLocaleString()} / ${scan.N.toLocaleString()} px (${(frac * 100).toFixed(1)} %)` +
+    ` · ${fmtTime(el)} of ≈ ${fmtTime(scan.estUs)}` + (scan.dropped ? ` · ${scan.dropped} lost` : '');
+  if (now - lastHist > 300 && (scan.running || scan.histDirty !== false)) {
+    lastHist = now; drawHistogram();
+    if (scan.running && $('autoLive').checked) autoScale(false);
+    if (!scan.running) scan.histDirty = false;
+  }
+}
+
+// ---- scan map: galvo range, scanned region, path and pixel density; edges are draggable ----
+const mapCv = $('scanMap'), mc = mapCv.getContext('2d');
+const MAP_PAD = 40, GMAX = 65535;
+let lastMap = 0, mapDrag = null;
+
+function drawScanMap() {
+  const css = mapCv.clientWidth || 340, dpr = window.devicePixelRatio || 1;
+  if (mapCv.width !== Math.round(css * dpr)) { mapCv.width = mapCv.height = Math.round(css * dpr); }
+  const S = css - 2 * MAP_PAD, P = g => MAP_PAD + g / GMAX * S;
+  mc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mc.clearRect(0, 0, css, css);
+  mc.font = '11px system-ui'; mc.textBaseline = 'middle';
+
+  // full galvo range with quarter grid and centre cross
+  mc.fillStyle = '#171b22'; mc.fillRect(MAP_PAD, MAP_PAD, S, S);
+  mc.strokeStyle = '#262d37'; mc.lineWidth = 1; mc.beginPath();
+  for (let i = 1; i < 4; i++) { const q = MAP_PAD + S * i / 4; mc.moveTo(q, MAP_PAD); mc.lineTo(q, MAP_PAD + S); mc.moveTo(MAP_PAD, q); mc.lineTo(MAP_PAD + S, q); }
+  mc.stroke();
+  mc.strokeStyle = '#3a4350'; mc.strokeRect(MAP_PAD + .5, MAP_PAD + .5, S, S);
+  mc.fillStyle = '#8b95a3'; mc.textAlign = 'left';  mc.fillText(c2mm(0).toFixed(1), MAP_PAD, MAP_PAD - 10);
+  mc.textAlign = 'center'; mc.fillText('0', MAP_PAD + S / 2, MAP_PAD - 10);
+  mc.textAlign = 'right'; mc.fillText(c2mm(GMAX).toFixed(1), MAP_PAD + S, MAP_PAD - 10);
+  mc.textAlign = 'right'; mc.fillText(c2mm(0).toFixed(1), MAP_PAD - 6, MAP_PAD + 4); mc.fillText('0', MAP_PAD - 6, MAP_PAD + S / 2); mc.fillText(c2mm(GMAX).toFixed(1), MAP_PAD - 6, MAP_PAD + S - 4);
+  mc.textAlign = 'center'; mc.fillText('X (mm) →', MAP_PAD + S / 2, css - 8);
+  mc.save(); mc.translate(9, MAP_PAD + S / 2); mc.rotate(-Math.PI / 2); mc.fillText('Y (mm) →', 0, 0); mc.restore();
+
+  const c = readCfg(), fastX = !(c.pattern & 2), zig = !!(c.pattern & 1);
+  const L = Math.min(c.x0, c.x1), R = Math.max(c.x0, c.x1), T = Math.min(c.y0, c.y1), B = Math.max(c.y0, c.y1);
+  mc.fillStyle = 'rgba(76,194,255,.13)'; mc.fillRect(P(L), P(T), P(R) - P(L), P(B) - P(T));
+
+  // pixel density: the scan rows (faint lines), dots when the pixels are far enough apart to see
+  const nfast = fastX ? c.nx : c.ny, nslow = fastX ? c.ny : c.nx;
+  const f0 = fastX ? c.x0 : c.y0, f1 = fastX ? c.x1 : c.y1, s0 = fastX ? c.y0 : c.x0, s1 = fastX ? c.y1 : c.x1;
+  const pt = (f, s) => fastX ? [P(f), P(s)] : [P(s), P(f)];
+  const slowPx = Math.abs(P(s1) - P(s0)), rows = slowPx / Math.max(1, nslow - 1);
+  const shown = rows >= 3 ? nslow : Math.max(2, Math.floor(slowPx / 3) + 1);
+  mc.strokeStyle = 'rgba(76,194,255,.38)'; mc.lineWidth = 1; mc.beginPath();
+  for (let i = 0; i < shown; i++) {
+    const s = s0 + (s1 - s0) * (shown > 1 ? i / (shown - 1) : 0), a = pt(f0, s), b = pt(f1, s);
+    mc.moveTo(a[0], a[1]); mc.lineTo(b[0], b[1]);
+  }
+  mc.stroke();
+  const fastPx = Math.abs(P(f1) - P(f0)) / Math.max(1, nfast - 1);
+  if (c.nx * c.ny <= 4000 && fastPx >= 5 && rows >= 5) {
+    mc.fillStyle = 'rgba(76,194,255,.9)';
+    for (let i = 0; i < nslow; i++) for (let j = 0; j < nfast; j++) {
+      const p = pt(f0 + (f1 - f0) * (nfast > 1 ? j / (nfast - 1) : 0), s0 + (s1 - s0) * (nslow > 1 ? i / (nslow - 1) : 0));
+      mc.fillRect(p[0] - 1, p[1] - 1, 2, 2);
+    }
+  }
+
+  // schematic scan path (at most 9 lines drawn) with direction arrows
+  const m = Math.max(1, Math.min(nslow, 9));
+  const sAt = i => s0 + (s1 - s0) * (m > 1 ? i / (m - 1) : 0);
+  const arrow = (a, b) => {
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 14) return;
+    mc.save(); mc.translate(mx, my); mc.rotate(ang); mc.fillStyle = '#fbbf24';
+    mc.beginPath(); mc.moveTo(5, 0); mc.lineTo(-4, -4); mc.lineTo(-4, 4); mc.closePath(); mc.fill(); mc.restore();
+  };
+  mc.strokeStyle = '#fbbf24'; mc.lineWidth = 1.6; mc.setLineDash([]);
+  for (let i = 0; i < m; i++) {
+    const back = zig && (i & 1), a = pt(back ? f1 : f0, sAt(i)), b = pt(back ? f0 : f1, sAt(i));
+    mc.setLineDash([]); mc.beginPath(); mc.moveTo(a[0], a[1]); mc.lineTo(b[0], b[1]); mc.stroke(); arrow(a, b);
+    if (i < m - 1) {
+      const n = pt(zig ? (back ? f0 : f1) : f0, sAt(i + 1));
+      if (zig) { mc.beginPath(); mc.moveTo(b[0], b[1]); mc.lineTo(n[0], n[1]); mc.stroke(); }
+      else { mc.setLineDash([3, 3]); mc.strokeStyle = 'rgba(251,191,36,.55)'; mc.beginPath(); mc.moveTo(b[0], b[1]); mc.lineTo(n[0], n[1]); mc.stroke(); mc.strokeStyle = '#fbbf24'; }
+    }
+  }
+  mc.setLineDash([]);
+  const startP = pt(f0, s0), endBack = zig && ((nslow - 1) & 1), endP = pt(endBack ? f0 : f1, s1);
+  mc.fillStyle = '#4ade80'; mc.beginPath(); mc.arc(startP[0], startP[1], 5, 0, 7); mc.fill();
+  mc.fillStyle = '#f87171'; mc.beginPath(); mc.arc(endP[0], endP[1], 5, 0, 7); mc.fill();
+
+  // region outline + drag handles
+  mc.strokeStyle = '#4cc2ff'; mc.lineWidth = 2; mc.strokeRect(P(L), P(T), P(R) - P(L), P(B) - P(T));
+  if (!(scan && scan.running)) {
+    mc.fillStyle = '#e4e8ee';
+    for (const x of [P(L), (P(L) + P(R)) / 2, P(R)]) for (const y of [P(T), (P(T) + P(B)) / 2, P(B)]) if (x !== (P(L) + P(R)) / 2 || y !== (P(T) + P(B)) / 2) mc.fillRect(x - 3, y - 3, 6, 6);
+  }
+  mc.fillStyle = '#9fb3c8'; mc.textAlign = 'left';
+  mc.fillText(`${fmm(c2mm(L))}, ${fmm(c2mm(T))}`, Math.min(P(L) + 4, css - 90), Math.max(P(T) - 8, 8) + (P(T) < MAP_PAD + 12 ? 20 : 0));
+  mc.textAlign = 'right';
+  mc.fillText(`${fmm(c2mm(R))}, ${fmm(c2mm(B))}`, Math.max(P(R) - 4, 90), Math.min(P(B) + 10, css - 4) - (P(B) > css - MAP_PAD - 12 ? 20 : 0));
+
+  // live position while scanning
+  if (scan && scan.running && scan.N) {
+    const k = Math.min(scan.N - 1, scan.next), sc = scan.cfg, nf = scan.nfast, line = Math.floor(k / nf);
+    let pos = k - line * nf; if (scan.zig && (line & 1)) pos = nf - 1 - pos;
+    const ix = scan.fastX ? pos : line, iy = scan.fastX ? line : pos;
+    const gx = sc.nx > 1 ? sc.x0 + (sc.x1 - sc.x0) * ix / (sc.nx - 1) : sc.x0, gy = sc.ny > 1 ? sc.y0 + (sc.y1 - sc.y0) * iy / (sc.ny - 1) : sc.y0;
+    mc.fillStyle = '#fff'; mc.beginPath(); mc.arc(P(gx), P(gy), 4, 0, 7); mc.fill();
+  }
+}
+
+function mapPoint(e) {
+  const r = mapCv.getBoundingClientRect(), S = r.width - 2 * MAP_PAD;
+  return { gx: (e.clientX - r.left - MAP_PAD) / S * GMAX, gy: (e.clientY - r.top - MAP_PAD) / S * GMAX, ppc: S / GMAX };
+}
+function mapHit(gx, gy, ppc) {
+  const x0 = cN('sx0'), x1 = cN('sx1'), y0 = cN('sy0'), y1 = cN('sy1');
+  const L = Math.min(x0, x1), R = Math.max(x0, x1), T = Math.min(y0, y1), B = Math.max(y0, y1), tol = 9 / ppc;
+  const inY = gy >= T - tol && gy <= B + tol, inX = gx >= L - tol && gx <= R + tol;
+  const xl = x0 <= x1 ? 'sx0' : 'sx1', xr = x0 <= x1 ? 'sx1' : 'sx0', yt = y0 <= y1 ? 'sy0' : 'sy1', yb = y0 <= y1 ? 'sy1' : 'sy0';
+  let fx = null, fy = null, left = false, top = false;
+  if (inY && Math.abs(gx - L) <= tol) { fx = xl; left = true; } else if (inY && Math.abs(gx - R) <= tol) fx = xr;
+  if (inX && Math.abs(gy - T) <= tol) { fy = yt; top = true; } else if (inX && Math.abs(gy - B) <= tol) fy = yb;
+  if (fx || fy) return { mode: 'resize', fx, fy, cursor: fx && fy ? (left === top ? 'nwse-resize' : 'nesw-resize') : fx ? 'ew-resize' : 'ns-resize' };
+  if (gx >= L && gx <= R && gy >= T && gy <= B) return { mode: 'move', cursor: 'move' };
+  return { mode: null, cursor: 'default' };
+}
+function mapApply() { pixelsFromSpacing(0); pixelsFromSpacing(1); updateEstimate(); }
+
+mapCv.addEventListener('pointerdown', e => {
+  if (busy()) return;
+  const q = mapPoint(e), h = mapHit(q.gx, q.gy, q.ppc);
+  if (!h.mode) return;
+  mapCv.setPointerCapture(e.pointerId);
+  mapDrag = { ...h, q0: q, orig: { sx0: cN('sx0'), sx1: cN('sx1'), sy0: cN('sy0'), sy1: cN('sy1') } };
+});
+mapCv.addEventListener('pointermove', e => {
+  const q = mapPoint(e);
+  if (!mapDrag) { mapCv.style.cursor = busy() ? 'default' : mapHit(q.gx, q.gy, q.ppc).cursor; return; }
+  const d = mapDrag, o = d.orig, clamp = v => Math.min(GMAX, Math.max(0, Math.round(v))), dx = q.gx - d.q0.gx, dy = q.gy - d.q0.gy;
+  if (d.mode === 'resize') {
+    if (d.fx) setC(d.fx, clamp(o[d.fx] + dx));
+    if (d.fy) setC(d.fy, clamp(o[d.fy] + dy));
+  } else {
+    const cx = Math.max(-Math.min(o.sx0, o.sx1), Math.min(GMAX - Math.max(o.sx0, o.sx1), dx));
+    const cy = Math.max(-Math.min(o.sy0, o.sy1), Math.min(GMAX - Math.max(o.sy0, o.sy1), dy));
+    for (const id of ['sx0', 'sx1']) setC(id, Math.round(o[id] + cx));
+    for (const id of ['sy0', 'sy1']) setC(id, Math.round(o[id] + cy));
+  }
+  mapApply();
+});
+['pointerup', 'pointercancel'].forEach(ev => mapCv.addEventListener(ev, () => { mapDrag = null; }));
+window.addEventListener('resize', drawScanMap);
+
+// ---- saving ----
+function download(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+$('btnSavePng').onclick = () => {
+  if (!scan) return;
+  const out = document.createElement('canvas'); out.width = scan.cfg.nx; out.height = scan.cfg.ny;
+  const o = out.getContext('2d');
+  o.translate($('flipX').checked ? out.width : 0, $('flipY').checked ? out.height : 0);
+  o.scale($('flipX').checked ? -1 : 1, $('flipY').checked ? -1 : 1);
+  o.drawImage($('scanCanvas'), 0, 0);
+  out.toBlob(b => download(`scan_${stamp()}_f${scan.frameId}.png`, b));
+};
+$('btnSaveRaw').onclick = () => {
+  if (!scan) return;
+  const base = `scan_${stamp()}_f${scan.frameId}`, shift0 = 0;
+  const meta = { frameId: scan.frameId, config: scan.cfg, pixelsReceived: scan.next, pixelsLost: scan.dropped, state: scan.state,
+                 done: scan.done, layout: 'uint16 little-endian, row-major, top-left pixel first, one file per channel, volts = value/65535*fullScale',
+                 fullScaleV: vref(), mmPerCount: MM_PER_COUNT, originCounts: GCENTER, channels: scan.chIdx, dataIsUnshiftedImagePositions: true };
+  scan.chIdx.forEach((chn, c) => {
+    const img = new Uint16Array(scan.N);
+    for (let k = 0; k < scan.next; k++) { const idx = mapIndex(scan, k, shift0); if (idx >= 0) img[idx] = scan.seq[c][k]; }
+    download(`${base}_ch${chn}.u16`, new Blob([img.buffer]));
+  });
+  download(`${base}.json`, new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' }));
+};
+
+// ===================== 3D scan =====================
+// The host sequences the volume: for each plane it moves Z (Z_MOVE_ABS), waits for the stage to arrive, settles, then runs the
+// normal 2D scan (SCAN_SETUP / SCAN_START). The firmware needs no new commands.
+let vol = null, vol3Running = false, vol3Valid = false, volId = 0, lutVer = 0, last3dTotal = 0;
+let orthoDirty = false, orthoData = false, lastOrtho = 0;
+const busy = () => !!(scan && scan.running) || vol3Running;
+const volMsg = t => { $('volMsg').textContent = t || ''; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function zPlan() {                                   // plane Z positions (motor steps; the UI is in µm)
+  const a = um2st($n('z3a')), b = um2st($n('z3b')), n = clampi($n('z3n'), 1, 100000), z = [];
+  for (let i = 0; i < n; i++) z.push(n > 1 ? Math.round(a + (b - a) * i / (n - 1)) : a);
+  return z;
+}
+const z3span = () => Math.abs($n('z3b') - $n('z3a'));
+function z3nFromSpacing() { $('z3n').value = clampi(z3span() / Math.max(0.01, $n('z3sp')) + 1, 1, 100000); }
+function z3spFromN() { const n = $n('z3n'); if (n > 1) $('z3sp').value = fix(z3span() / (n - 1)); }
+['z3a', 'z3b'].forEach(id => $(id).addEventListener('input', () => { z3nFromSpacing(); update3D(); }));
+$('z3n').addEventListener('input', () => { z3spFromN(); update3D(); });
+$('z3sp').addEventListener('input', () => { z3nFromSpacing(); update3D(); });
+['z3settle', 'z3ret'].forEach(id => $(id).addEventListener('input', update3D));
+$('z3aCur').onclick = () => { $('z3a').value = fix(st2um(stat.zPos)); z3nFromSpacing(); update3D(); };
+$('z3bCur').onclick = () => { $('z3b').value = fix(st2um(stat.zPos)); z3nFromSpacing(); update3D(); };
+['zSps', 'zAcc', 'zLo', 'zHi', 'umStep'].forEach(id => $(id).addEventListener('input', update3D));
+
+function zMoveUs(steps) {                            // trapezoidal move time with the Z panel's speed / accel
+  const d = Math.abs(steps), v = Math.max(1, $n('zSps') / umPerStep()), a = Math.max(1, $n('zAcc') / umPerStep());   // speed/accel fields are in µm
+  if (!d) return 0;
+  return 1e6 * (d >= v * v / a ? d / v + v / a : 2 * Math.sqrt(d / a));
+}
+function read3D() {
+  const c = readCfg(), z = zPlan();
+  return { c, z, n: z.length, nch: popcount(c.chmask), settle: clampi($n('z3settle'), 0, 600000), ret: $('z3ret').checked };
+}
+
+const PLANE_OVERHEAD_US = 80e3;                      // SCAN_SETUP round trip, Z status polling (50 ms status period)
+function update3D() {
+  const v = read3D(), c = v.c, errs = [], warn = [], n = v.n, planeUs = estimateUs(c), um = umPerStep();
+  const step = n > 1 ? Math.abs(v.z[n - 1] - v.z[0]) / (n - 1) : 0;
+  let moves = 0;
+  for (let i = 1; i < n; i++) moves += zMoveUs(v.z[i] - v.z[i - 1]);
+  const first = link.connected ? zMoveUs(v.z[0] - stat.zPos) : 0, back = v.ret && n > 1 ? zMoveUs(v.z[n - 1] - v.z[0]) : 0;
+  const perPlane = planeUs + v.settle * 1000 + PLANE_OVERHEAD_US;
+  const total = first + moves + back + n * perPlane;
+  last3dTotal = total;
+  const vox = c.nx * c.ny * n, bytes = vox * 2 * Math.max(1, v.nch), lo = um2st($n('zLo')), hi = um2st($n('zHi'));
+  if (!cfgValid) errs.push('the 2D scan settings are invalid (see the 2D scan box)');
+  if (n > 1 && step === 0) errs.push('Z start equals Z end');
+  if (Math.min(...v.z) < lo || Math.max(...v.z) > hi) errs.push(`Z range exceeds the soft limits (${fmtUmv(st2um(lo))} to ${fmtUmv(st2um(hi))} µm)`);
+  if (bytes > 1.5e9) errs.push('volume larger than 1.5 GB');
+  else if (bytes > 3e8) warn.push('large volume; the browser needs this much free memory');
+  if (n === 1) warn.push('a single plane: use the 2D scan box instead');
+  const a = v.z[0], b = v.z[n - 1], fmtUm = s => fmtUmv(s * um) + ' µm';
+  $('volEst').innerHTML =
+    `<b>${n}</b> planes, Z ${fmtUm(a)} → ${fmtUm(b)} (range ${fmtUm(Math.abs(b - a))})<br>` +
+    `Spacing <b>${fmtUmv(step * um)} µm</b> (${step.toFixed(2)} motor steps)<br>` +
+    `Per plane ≈ ${fmtTime(perPlane + (n > 1 ? moves / (n - 1) : 0))} (scan ${fmtTime(planeUs)}, settle ${fmtTime(v.settle * 1000)}, Z move ${fmtTime(n > 1 ? moves / (n - 1) : 0)})<br>` +
+    `Volume time <b>≈ ${fmtTime(total)}</b>` + (link.connected ? '' : ' <span class="small">(excl. the move to the first plane; connect to include it)</span>') +
+    `<br>${c.nx} × ${c.ny} × ${n} = ${vox.toLocaleString()} voxels, ${(bytes / 1e6).toFixed(1)} MB` +
+    errs.map(e => `<br><span class="err">⚠ ${e}</span>`).join('') + warn.map(e => `<br><span class="warn">⚠ ${e}</span>`).join('');
+  vol3Valid = errs.length === 0;
+  refreshScanUi();
+}
+
+function newVolume(v) {
+  const c = v.c, N = c.nx * c.ny, chIdx = [];
+  for (let i = 0; i < 8; i++) if (c.chmask >> i & 1) chIdx.push(i);
+  const data = chIdx.map(() => new Uint16Array(N * v.n));         // may throw RangeError
+  return { id: ++volId, cfg: c, nx: c.nx, ny: c.ny, nz: v.n, N, nch: chIdx.length, chIdx, data, zSteps: v.z, settle: v.settle,
+           have: 0, done: 0, ver: 0, zi: 0, base: 0, cx: c.nx >> 1, cy: c.ny >> 1, cz: 0, follow: true,
+           abortReq: false, zErr: null, state: '', estUs: last3dTotal, t0: performance.now(), end: null };
+}
+
+async function moveZ(target) {
+  const t0 = performance.now(), limit = 3000 + 2 * zMoveUs(target - stat.zPos) / 1000;
+  vol.zErr = null;
+  send(CMD.Z_MOVE_ABS, pack('i', target));
+  for (;;) {
+    if (vol.abortReq) { send(CMD.Z_STOP); return; }
+    if (!link.connected) throw new Error('link lost');
+    if (vol.zErr) throw new Error('Z move refused: ' + vol.zErr);
+    if (stat.zTarget === target && stat.zPos === target && !(stat.flags & 1)) return;
+    if (performance.now() - t0 > limit) throw new Error(`Z did not reach ${target} (at ${stat.zPos}; soft limit or motor?)`);
+    await sleep(20);
+  }
+}
+
+async function startVolume() {
+  if (!link.connected || busy() || !vol3Valid) return;
+  const v = read3D();
+  if (!(stat.flags & 4)) { volMsg('Z motor is disabled'); return; }
+  try { vol = newVolume(v); } catch (e) { vol = null; volMsg('cannot allocate the volume: ' + e.message); return; }
+  const V = vol;
+  vol3Running = true;
+  $('volSec').style.display = '';
+  layoutOrtho(); syncOrthoUi(); orthoDirty = true;
+  refreshScanUi();
+  let aborted = false;
+  try {
+    for (let i = 0; i < v.n && !V.abortReq; i++) {
+      V.zi = i; V.base = i * V.N; V.state = 'moving Z';
+      volMsg(`plane ${i + 1} / ${v.n}: moving Z to ${v.z[i]}`);
+      await moveZ(v.z[i]);
+      if (!V.abortReq && v.settle) await sleep(v.settle);
+      if (V.abortReq) break;
+      V.state = 'scanning'; V.have = i + 1;
+      if (V.follow) { V.cz = i; syncOrthoUi(); }
+      orthoDirty = true;
+      volMsg(`plane ${i + 1} / ${v.n}: scanning`);
+      const s = await beginScan(v.c, () => V.abortReq);
+      if (!s) { V.have = i; break; }
+      for (let c = 0; c < V.nch; c++) V.data[c].set(s.disp[c], V.base);   // final, odd-line-shifted plane
+      V.ver++; orthoDirty = true;
+      if (s.state === 'aborted') break;
+      V.done = i + 1;
+    }
+    aborted = V.abortReq || V.done < v.n;
+    if (!aborted && v.ret && v.n > 1) { V.state = 'returning Z'; volMsg('returning Z to start'); await moveZ(v.z[0]); }
+    V.state = aborted ? 'aborted' : 'complete';
+    volMsg(`${V.state}: ${V.done} / ${v.n} planes in ${fmtTime((performance.now() - V.t0) * 1000)}`);
+  } catch (e) {
+    V.state = 'failed'; volMsg('3D scan failed: ' + e.message); log('3D scan failed: ' + e.message);
+    send(CMD.Z_STOP);
+  } finally {
+    V.end = performance.now(); vol3Running = false;
+    if (V.state === 'aborted') send(CMD.Z_STOP);
+    orthoDirty = true; refreshScanUi();
+  }
+}
+function abortVolume() {
+  if (!vol || !vol3Running) return;
+  vol.abortReq = true; volMsg('aborting…');
+  if (scan && scan.running) send(CMD.SCAN_ABORT);
+}
+$('btnVol').onclick = startVolume;
+$('btnVolAbort').onclick = abortVolume;
+
+// ---- orthogonal viewer ----
+// Cursor (cx, cy, cz) is in data indices. Flips are display-only. Planes 0 .. vol.have-1 hold data.
+const OV = { xy: $('ovXY'), yz: $('ovYZ'), xz: $('ovXZ') };
+const ovOff = {}, ovKey = {};
+const vch = () => vol ? Math.min(+$('imgCh').value || 0, vol.nch - 1) : 0;
+
+function zStretch() {
+  const auto = Math.max(1, Math.min(40, 0.4 * Math.max(vol.nx, vol.ny) / vol.nz));
+  $('vzs').placeholder = auto.toFixed(1);
+  const u = parseFloat($('vzs').value);
+  return u > 0 ? u : auto;
+}
+function layoutOrtho() {
+  if (!vol) return;
+  const g = $('ovGrid'), gap = 6, W = g.clientWidth || 600, dpr = window.devicePixelRatio || 1;
+  const nx = vol.nx, ny = vol.ny, c = vol.cfg, dx = Math.abs(c.x1 - c.x0), dy = Math.abs(c.y1 - c.y0);
+  const Hy = ($('physAspect').checked && dx > 0 && dy > 0) ? nx * dy / dx : ny, Dz = vol.nz * zStretch();
+  const sc = (W - gap) / (nx + Dz), cw = nx * sc, ch = Hy * sc, dz = Dz * sc;
+  g.style.gridTemplateColumns = `${cw}px ${dz}px`; g.style.gridTemplateRows = `${ch}px ${dz}px`;
+  const size = (cv, w, h) => { cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr)); };
+  size(OV.xy, cw, ch); size(OV.yz, dz, ch); size(OV.xz, cw, dz);
+}
+function offscreen(name, w, h) {
+  let o = ovOff[name];
+  if (!o || o.cv.width !== w || o.cv.height !== h) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'), id = g.createImageData(w, h);
+    o = ovOff[name] = { cv, g, id, u32: new Uint32Array(id.data.buffer) };
+    ovKey[name] = '';
+  }
+  return o;
+}
+function drawOrtho() {
+  if (!vol) return;
+  const v = vol, nx = v.nx, ny = v.ny, nz = v.nz, N = v.N, d = v.data[vch()], have = v.have;
+  const fx = $('flipX').checked, fy = $('flipY').checked, base = [v.id, v.ver, lutVer, vch(), fx, fy, have].join();
+  const { cx, cy, cz } = v;
+  // axial: XY at cz
+  let o = offscreen('xy', nx, ny), key = base + 'z' + cz;
+  if (ovKey.xy !== key) {
+    ovKey.xy = key;
+    for (let iy = 0; iy < ny; iy++) {
+      const row = cz * N + (fy ? ny - 1 - iy : iy) * nx;
+      for (let ix = 0; ix < nx; ix++) o.u32[iy * nx + ix] = cz < have ? lut[d[row + (fx ? nx - 1 - ix : ix)]] : BG;
+    }
+    o.g.putImageData(o.id, 0, 0);
+  }
+  blit(OV.xy, o.cv, ((fx ? nx - 1 - cx : cx) + 0.5) / nx, ((fy ? ny - 1 - cy : cy) + 0.5) / ny);
+  // coronal: XZ at cy
+  o = offscreen('xz', nx, nz); key = base + 'y' + cy;
+  if (ovKey.xz !== key) {
+    ovKey.xz = key;
+    for (let iz = 0; iz < nz; iz++) {
+      const row = iz * N + cy * nx;
+      for (let ix = 0; ix < nx; ix++) o.u32[iz * nx + ix] = iz < have ? lut[d[row + (fx ? nx - 1 - ix : ix)]] : BG;
+    }
+    o.g.putImageData(o.id, 0, 0);
+  }
+  blit(OV.xz, o.cv, ((fx ? nx - 1 - cx : cx) + 0.5) / nx, (cz + 0.5) / nz);
+  // sagittal: YZ at cx (horizontal = Z, vertical = Y)
+  o = offscreen('yz', nz, ny); key = base + 'x' + cx;
+  if (ovKey.yz !== key) {
+    ovKey.yz = key;
+    for (let iy = 0; iy < ny; iy++) {
+      const sy = (fy ? ny - 1 - iy : iy) * nx + cx;
+      for (let iz = 0; iz < nz; iz++) o.u32[iy * nz + iz] = iz < have ? lut[d[iz * N + sy]] : BG;
+    }
+    o.g.putImageData(o.id, 0, 0);
+  }
+  blit(OV.yz, o.cv, (cz + 0.5) / nz, ((fy ? ny - 1 - cy : cy) + 0.5) / ny);
+  ovInfo();
+}
+function blit(cv, src, fx, fy) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, W, H);
+  g.drawImage(src, 0, 0, src.width, src.height, 0, 0, W, H);
+  if ($('vcross').checked) {
+    g.strokeStyle = 'rgba(251,191,36,.85)'; g.lineWidth = Math.max(1, window.devicePixelRatio || 1);
+    g.beginPath(); g.moveTo(Math.round(fx * W) + .5, 0); g.lineTo(Math.round(fx * W) + .5, H);
+    g.moveTo(0, Math.round(fy * H) + .5); g.lineTo(W, Math.round(fy * H) + .5); g.stroke();
+  }
+}
+function ovInfo() {
+  const v = vol, c = v.cfg, { cx, cy, cz } = v, val = cz < v.have ? v.data[vch()][cz * v.N + cy * v.nx + cx] : null;
+  const gx = v.nx > 1 ? Math.round(c.x0 + (c.x1 - c.x0) * cx / (v.nx - 1)) : c.x0, gy = v.ny > 1 ? Math.round(c.y0 + (c.y1 - c.y0) * cy / (v.ny - 1)) : c.y0;
+  const zs = v.zSteps[cz];
+  $('ovInfo').innerHTML = `voxel (${cx}, ${cy}, ${cz}) &nbsp; (${fmm(c2mm(gx))}, ${fmm(c2mm(gy))}) mm &nbsp; Z ${fmtUmv(st2um(zs))} µm<br>` +
+    (val === null ? 'no data yet' : `value ${val} &nbsp; ${cnt2v(val).toFixed(4)} V`) +
+    ` &nbsp; · ${v.have} / ${v.nz} planes${v.state ? ' · ' + v.state : ''}`;
+}
+function syncOrthoUi() {
+  if (!vol) return;
+  for (const [id, max, val] of [['vcx', vol.nx - 1, vol.cx], ['vcy', vol.ny - 1, vol.cy], ['vcz', vol.nz - 1, vol.cz]]) {
+    $(id).max = max; $(id).value = val; $(id + 'v').textContent = `${val} / ${max}`;
+  }
+}
+function moveCursor(ax, val, user = true) {          // ax: 'cx' | 'cy' | 'cz'
+  if (!vol) return;
+  const max = { cx: vol.nx, cy: vol.ny, cz: vol.nz }[ax] - 1;
+  vol[ax] = Math.min(max, Math.max(0, val));
+  if (ax === 'cz' && user) vol.follow = false;
+  syncOrthoUi(); orthoDirty = true;
+}
+$('vcx').addEventListener('input', () => moveCursor('cx', +$('vcx').value));
+$('vcy').addEventListener('input', () => moveCursor('cy', +$('vcy').value));
+$('vcz').addEventListener('input', () => moveCursor('cz', +$('vcz').value));
+
+function ovPick(view, e) {
+  const r = view.getBoundingClientRect(), v = vol;
+  const fx = Math.min(0.999999, Math.max(0, (e.clientX - r.left) / r.width)), fy = Math.min(0.999999, Math.max(0, (e.clientY - r.top) / r.height));
+  const ix = Math.floor(fx * v.nx), iy = Math.floor(fy * v.ny), ux = $('flipX').checked ? v.nx - 1 - ix : ix, uy = $('flipY').checked ? v.ny - 1 - iy : iy;
+  if (view === OV.xy) { moveCursor('cx', ux); moveCursor('cy', uy); }
+  else if (view === OV.xz) { moveCursor('cx', ux); moveCursor('cz', Math.floor(fy * v.nz)); }
+  else { moveCursor('cz', Math.floor(fx * v.nz)); moveCursor('cy', uy); }
+}
+for (const view of Object.values(OV)) {
+  let down = false;
+  view.addEventListener('pointerdown', e => { if (!vol) return; down = true; view.setPointerCapture(e.pointerId); ovPick(view, e); });
+  view.addEventListener('pointermove', e => { if (down && vol) ovPick(view, e); });
+  ['pointerup', 'pointercancel'].forEach(ev => view.addEventListener(ev, () => { down = false; }));
+  view.addEventListener('wheel', e => {
+    if (!vol) return;
+    e.preventDefault();
+    const dir = Math.sign(e.deltaY);
+    if (view === OV.xy) moveCursor('cz', vol.cz + dir); else if (view === OV.xz) moveCursor('cy', vol.cy + dir); else moveCursor('cx', vol.cx + dir);
+  }, { passive: false });
+}
+['vzs'].forEach(id => $(id).addEventListener('input', () => { layoutOrtho(); orthoDirty = true; }));
+$('vcross').addEventListener('change', () => { orthoDirty = true; });
+['flipX', 'flipY', 'physAspect'].forEach(id => $(id).addEventListener('change', () => { layoutOrtho(); orthoDirty = true; }));
+window.addEventListener('resize', () => { layoutOrtho(); orthoDirty = true; });
+function autoScaleVol(pct) { if (vol && vol.have) autoLevels(vol.data[vch()], vol.have * vol.N, pct); }
+$('vAutoMM').onclick = () => autoScaleVol(false);
+$('vAutoPct').onclick = () => autoScaleVol(true);
+
+$('btnVolSave').onclick = () => {
+  if (!vol || !vol.have) return;
+  const base = `volume_${stamp()}`, n = vol.have;
+  const meta = { planes: n, planesRequested: vol.nz, state: vol.state, config: vol.cfg, zSteps: vol.zSteps.slice(0, n), zUm: vol.zSteps.slice(0, n).map(st2um), umPerStep: umPerStep(),
+                 layout: 'uint16 little-endian, plane-major (plane 0 first), each plane row-major with the top-left pixel first, one file per channel, volts = value/65535*fullScale',
+                 shape: [n, vol.ny, vol.nx], mmPerCount: MM_PER_COUNT, originCounts: GCENTER, fullScaleV: vref(), channels: vol.chIdx, zSettleMs: vol.settle };
+  vol.chIdx.forEach((chn, c) => download(`${base}_ch${chn}.u16`, new Blob([vol.data[c].subarray(0, n * vol.N)])));
+  download(`${base}.json`, new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' }));
+};
+
+function volFrame(now) {
+  if (!vol) return;
+  if ($('volSec').style.display !== 'none' && (orthoDirty || (orthoData && now - lastOrtho > 150))) {
+    orthoDirty = orthoData = false; lastOrtho = now; drawOrtho();
+  }
+  const planeFrac = scan && scan.running && vol3Running && vol.state === 'scanning' ? scan.next / scan.N : 0;
+  const frac = Math.min(1, (vol.done + planeFrac) / vol.nz), el = ((vol3Running ? performance.now() : (vol.end || performance.now())) - vol.t0) * 1000;
+  $('volBar').style.width = (frac * 100).toFixed(1) + '%';
+  $('volStat').textContent = `plane ${Math.min(vol.nz, vol.done + (vol3Running ? 1 : 0))} / ${vol.nz} · ${vol.state || 'idle'} · ${(frac * 100).toFixed(1)} %` +
+    ` · ${fmtTime(el)} of ≈ ${fmtTime(vol.estUs)}`;
+}
+
+// ===================== Boot =====================
+buildLut(); syncLevelUi(); updateEstimate();
+(function loop2(now) { scanFrame(now); volFrame(now); requestAnimationFrame(loop2); })(performance.now());
+if (!('serial' in navigator)) { $('unsupported').style.display = 'block'; $('btnConnect').disabled = true; }
+else navigator.serial.addEventListener('disconnect', e => { if (e.target === link.port) disconnect(true); });
+$('adcCh').add(new Option('CH0', 0));
+setConnected(false);
+if (!('serial' in navigator)) $('btnConnect').disabled = true;
+requestAnimationFrame(drawLoop);
+</script>
+</body>
+</html>
